@@ -1,0 +1,78 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#f5f3fa"><title>咖啡实操评分</title>
+  <link rel="icon" href="data:,">
+  <link rel="stylesheet" href="/src/style.css">
+</head>
+<body>
+  <header class="bar"><div class="bar-inner"><button class="brand" id="menu-toggle" aria-label="咖啡实操评测，打开页面导航" aria-controls="navigation" aria-haspopup="dialog" aria-expanded="false"><i class="brand-mark" aria-hidden="true">☕︎</i> 咖啡实操评测 <span class="menu-icon" aria-hidden="true">☰</span></button></div></header>
+  <dialog id="navigation" aria-labelledby="nav-title">
+    <div class="section-head"><h2 id="nav-title">页面导航</h2><button class="quiet" id="close-nav" aria-label="关闭导航">关闭</button></div>
+    <nav><a href="#workspace" aria-current="page">评分台</a><a href="#trends">学生评分趋势</a></nav>
+  </dialog>
+  <main>
+    <section id="workspace">
+      <div class="heading"><div><p class="overline">实操评分</p><h1>冰美式咖啡</h1></div><button id="records" class="quiet">评分记录</button></div>
+      <div class="desk"><section class="panel player"><div class="section-head"><h2>操作视频</h2><button class="text-button" id="source">设置视频源</button></div>
+        <div class="viewer"><div class="screen"><img id="mjpeg" alt="Rokid 眼镜实时画面" hidden><video id="video" playsinline controls muted hidden></video><div id="video-empty"><span class="camera-symbol" aria-hidden="true"></span><strong>等待接入视频</strong><span>请先在眼镜上开启传输</span></div></div></div>
+        <div class="player-actions">
+          <label class="device-picker">直播设备<select id="live-device">
+            <option value="http://172.20.10.3:8080/">01 · Rokid 1906092619120321</option>
+            <option value="http://172.20.10.6:8080/">02 · Rokid 1906092622110935</option>
+          </select></label>
+          <button id="start-live" class="primary">开始直播</button></div>
+        <p id="video-state" role="status" class="muted"></p>
+      </section>
+      <section class="panel scoring">
+        <div class="section-head"><h2>评分清单</h2><strong id="progress-label"></strong></div><progress id="progress" aria-label="评分进度" value="0"></progress>
+        <div id="steps" tabindex="0" aria-label="评分步骤"></div>
+        <div class="actions"><p id="save-state" role="status"></p><button id="start-review" class="primary">开始评测</button><button id="submit-review" class="primary" disabled>确认评分结果</button></div>
+      </section></div>
+
+    </section>
+    <section id="trends" hidden>
+      <div class="heading"><div><p class="overline">冰美式咖啡 · 模拟数据</p><h1>学生评分趋势</h1></div>
+        </div>
+      <div class="trend-toolbar">
+        <div class="trend-switch" role="group" aria-label="统计视图">
+          <button aria-controls="overview" aria-pressed="true">总体统计</button>
+          <button aria-controls="individual" aria-pressed="false">学生明细</button>
+        </div>
+        <label class="student-picker" hidden>学生<select id="student"></select></label>
+      </div>
+      <section class="panel history-panel" id="overview" aria-labelledby="frequency-title">
+        <div class="section-head frequency-heading"><div><h2 id="frequency-title">错误类型频次分布</h2><p class="muted" id="frequency-sample"></p></div>
+          <label class="student-picker">横轴排序<select id="frequency-order">
+            <option value="type">错误类型序号</option><option value="frequency">频次从高到低</option>
+          </select></label>
+        </div>
+        <figure class="frequency-chart">
+          <div class="axis-title">频次（次）</div>
+          <div class="frequency-plot">
+            <div id="frequency-grid" aria-hidden="true"></div>
+            <div class="frequency-scroll" tabindex="0" aria-label="错误频次柱状图，左右滑动查看">
+              <div id="frequency-columns"></div>
+            </div>
+          </div>
+          <figcaption>错误类型（errotype）</figcaption>
+          <div class="chart-navigation">
+            <button class="quiet" id="previous-errors" aria-label="向左查看上一组错误类型">←</button>
+            <span id="error-range"></span>
+            <button class="quiet" id="next-errors" aria-label="向右查看下一组错误类型">→</button>
+          </div>
+          <p id="frequency-detail" class="muted" aria-live="polite">选择柱子可查看完整错误类型。</p>
+        </figure>
+      </section>
+      <div id="individual" class="panel history-panel" hidden>
+        <div class="section-head"><h2>历次实操对照</h2><span class="legend"><b class="passed">✓</b> 通过 <b class="failed">×</b> 不通过</span></div>
+        <div class="matrix-scroll" role="region" tabindex="0" aria-label="历次实操评分，可滚动查看">
+          <table class="matrix"><caption id="history-caption" class="sr-only"></caption><thead></thead><tbody></tbody><tfoot></tfoot></table>
+        </div>
+      </div>
+    </section>
+  </main>
+  <dialog id="sheet" aria-labelledby="sheet-title"><div class="section-head"><h2 id="sheet-title"></h2><button id="close" aria-label="关闭" class="quiet">关闭</button></div><div id="sheet-body"></div></dialog>
+  <script type="module" src="/src/app.js"></script>
+</body></html>

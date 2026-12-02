@@ -1,0 +1,6 @@
+.tools/
+.signing/
+build/
+decoded/build/
+decoded/dist/
+.DS_Store
