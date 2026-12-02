@@ -6,12 +6,22 @@ const $ = selector => document.querySelector(selector);
 const sheet = $('#sheet');
 const sheetBody = $('#sheet-body');
 const defaultSource = import.meta.env.VITE_STREAM_URL || '';
+const srsBase = import.meta.env.VITE_SRS_BASE_URL?.trim();
 // An already-open reviewer tab keeps its draft. New visits share this browser's guest records.
 const previousReviewer = sessionStorage.getItem('coffee-review.user');
 const key = kind => previousReviewer
   ? 'coffee-review.' + kind + '.' + previousReviewer
   : 'coffee-review.guest.' + kind;
 const deviceList = $('#live-device');
+let savedSource = sessionStorage.getItem(key('source'));
+if (srsBase) {
+  const base = srsBase.replace(/\/+$/, '');
+  for (const option of deviceList.options) {
+    const relayUrl = base + option.dataset.relayPath;
+    if (savedSource === option.value) savedSource = relayUrl;
+    option.value = relayUrl;
+  }
+}
 function selectSource(url) {
   let custom = deviceList.querySelector('[data-custom]');
   if (!Array.from(deviceList.options).some(option => option.value === url)) {
@@ -25,7 +35,7 @@ function selectSource(url) {
   }
   deviceList.value = url;
 }
-selectSource(sessionStorage.getItem(key('source')) || defaultSource || deviceList.value);
+selectSource(savedSource || defaultSource || deviceList.value);
 function useSource(url) {
   selectSource(url);
   sessionStorage.setItem(key('source'), url);

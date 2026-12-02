@@ -1,0 +1,9 @@
+services:
+  srs:
+    image: ossrs/srs:6
+    command: ["./objs/srs", "-c", "conf/coffee.conf"]
+    ports:
+      - "${SRS_RTMP_BIND:-127.0.0.1}:1935:1935"
+      - "${SRS_HTTP_BIND:-127.0.0.1}:18080:8080"
+    volumes:
+      - ./srs.conf:/usr/local/srs/conf/coffee.conf:ro
