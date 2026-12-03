@@ -56,3 +56,13 @@ done
 ```
 
 等 SRS 生成 HLS 片段后，在网页选择对应编号并点击开始直播。网页默认使用其部署路径下的 `live/`，由同源代理转发到 SRS。本地调试可在 `frontend/.env.local` 中设置 `VITE_SRS_BASE_URL=http://127.0.0.1:18080`，让浏览器直连 SRS。修改后重启 Vite 或重新构建网页。评分脚本使用对应的 HTTP-FLV 地址。
+
+## 直播记录
+
+`stream_metrics.py` 每秒从 SRS 的 HLS 目录读取已出片的文件，按北京时间和设备编号将每分钟的统计写入 SQLite。通过同源代理提供 `/live-metrics.json?date=YYYY-MM-DD`，评分台菜单中的「直播记录」可按日期和设备查看。不需要一直开着网页。
+
+```sh
+python3 stream_metrics.py --hls-dir /path/to/srs/objs/nginx/html/live --database /path/to/live.sqlite3
+```
+
+记录包括每分钟首末出片时间、视频总时长、HLS 码率和出片速度。出片速度用相邻分片的视频时长除以实际出片间隔，跨断流的间隔不参与计算。评分台和独立直播页还会记录各浏览器成功显示首帧的时间与用时，最近 250 条保存在该浏览器中。当前眼镜上传的图像没有拍摄时间戳，记录无法反推出拍摄到显示的端到端延迟。

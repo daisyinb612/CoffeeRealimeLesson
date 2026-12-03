@@ -18,6 +18,35 @@ python -m venv .venv
 
 HTTPS 代理将 `/api/v1/rokid/` 转到服务端口，WebSocket 路径保留 `Upgrade` 和 `Connection` 头并允许长连接。原有 JPEG 上传请求应转发 `X-Session-ID`。最新帧接口 `/latest-frame/` 由画面接收器在本机提供。
 
+### Rokid 0321 和 0935 公网部署
+
+现有 HTTPS 网关将 `/skill/public/52025/` 下的请求转给本机 `52025`，并去掉此前缀。在项目 Nginx 的 `http` 块中设置连接头映射。
+
+```nginx
+map $http_upgrade $rokid_connection_upgrade {
+    default upgrade;
+    '' close;
+}
+```
+
+在监听 `52025` 的 `server` 块中加入问答代理。
+
+```nginx
+location ^~ /api/v1/rokid/ {
+    proxy_pass http://127.0.0.1:18125;
+    proxy_http_version 1.1;
+    proxy_set_header Host $http_host;
+    proxy_set_header Authorization $http_authorization;
+    proxy_set_header Upgrade $http_upgrade;
+    proxy_set_header Connection $rokid_connection_upgrade;
+    proxy_buffering off;
+    proxy_read_timeout 180s;
+    proxy_send_timeout 180s;
+}
+```
+
+用仓库当前的 `streaming/push_ingest.py` 在 `18122` 运行 JPEG 接收器，并继续使用原有设备令牌、推流地址和两路转播配置。在用于打包的私有 `publish.json` 中，将 `https_realtime_base` 设为 `https://innojudge.ecnu.edu.cn/skill/public/52025/api/v1/rokid`，按设备编号重新打包并覆盖安装。问答地址写在 APK 内。使用原开发签名可覆盖安装同一应用。
+
 ## 模型
 
 `model_list.json` 保留 CoffeeJudge 的四类实时模型，默认启用 Qwen 3.8。Qwen 使用飞书评测文档给出的北京工作空间和对应 Key，其中工作空间专属地址通过 `DASHSCOPE_REALTIME_URL` 覆盖。服务端从环境、同目录私有 `.env` 或 `ROKID_PROVIDER_ENV_FILES` 读取 Key。模型列表 API 只返回可展示字段和本地凭据是否已配置。

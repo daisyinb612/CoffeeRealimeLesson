@@ -7,30 +7,77 @@
   <link rel="stylesheet" href="/src/style.css">
 </head>
 <body>
-  <header class="bar"><div class="bar-inner"><button class="brand" id="menu-toggle" aria-label="咖啡实操评测，打开页面导航" aria-controls="navigation" aria-haspopup="dialog" aria-expanded="false"><i class="brand-mark" aria-hidden="true">☕︎</i> 咖啡实操评测 <span class="menu-icon" aria-hidden="true">☰</span></button></div></header>
+  <header class="bar">
+    <div class="bar-inner">
+      <button class="brand" id="menu-toggle" aria-label="咖啡实操评测，打开页面导航" aria-controls="navigation" aria-haspopup="dialog" aria-expanded="false"><i class="brand-mark" aria-hidden="true">☕︎</i>咖啡实操评测<span class="menu-icon" aria-hidden="true">☰</span></button>
+      <nav class="page-tabs" aria-label="评测分页面">
+        <a href="#workspace" aria-current="page">评分台</a>
+        <a href="#evaluation-records">评测记录</a>
+      </nav>
+      <div class="participant-controls" role="group" aria-label="本次评测人员">
+        <label>考生<select id="evaluation-student" required><option value="">请选择</option></select></label>
+        <label>考评员<select id="evaluation-assessor" required><option value="">请选择</option></select></label>
+      </div>
+    </div>
+  </header>
   <dialog id="navigation" aria-labelledby="nav-title">
     <div class="section-head"><h2 id="nav-title">页面导航</h2><button class="quiet" id="close-nav" aria-label="关闭导航">关闭</button></div>
-    <nav><a href="#workspace" aria-current="page">评分台</a><a href="#trends">学生评分趋势</a></nav>
+    <nav><a href="#workspace" aria-current="page">评分台</a><a href="#evaluation-records">评测记录</a><a href="#trends">学生评分趋势</a><a href="#live-records">直播记录</a></nav>
   </dialog>
   <main>
     <section id="workspace">
-      <div class="heading"><div><p class="overline">实操评分</p><h1>冰美式咖啡</h1></div><button id="records" class="quiet">评分记录</button></div>
-      <div class="desk"><section class="panel player"><div class="section-head"><h2>操作视频</h2><button class="text-button" id="source">设置视频源</button></div>
-        <div class="viewer"><div class="screen"><img id="mjpeg" alt="Rokid 眼镜实时画面" hidden><video id="video" playsinline controls muted hidden></video><div id="video-empty"><span class="camera-symbol" aria-hidden="true"></span><strong>等待接入视频</strong><span>请先在眼镜上开启传输</span></div></div></div>
-        <div class="player-actions">
-          <label class="device-picker">直播设备<select id="live-device">
-            <option value="http://172.20.10.3:8080/" data-relay-path="/live/rokid-0321.m3u8">01 · Rokid 0321</option>
-            <option value="http://172.20.10.6:8080/" data-relay-path="/live/rokid-0935.m3u8">02 · Rokid 0935</option>
-          </select></label>
-          <button id="start-live" class="primary">开始直播</button></div>
-        <p id="video-state" role="status" class="muted"></p>
+      <div class="desk"><section class="player" aria-labelledby="live-title">
+        <div class="player-heading">
+          <h2 id="live-title">操作直播 <small id="collapsed-device" hidden></small></h2>
+          <button id="toggle-live" class="quiet" type="button" aria-expanded="true" aria-controls="live-screen">收起直播</button>
+        </div>
+        <div class="screen" id="live-screen">
+          <video id="video" playsinline controls muted hidden aria-label="操作视频"></video>
+          <div id="video-empty"><span class="camera-symbol" aria-hidden="true"></span><strong>请选择设备并开始直播</strong></div>
+          <div class="player-overlay">
+            <div class="player-actions" role="group" aria-label="直播控制">
+              <select id="live-device" aria-label="直播设备">
+                <option value="0321">Rokid 0321</option>
+                <option value="0935">Rokid 0935</option>
+              </select>
+              <button id="start-live" class="primary">开始直播</button>
+            </div>
+            <p id="video-state" role="status"></p>
+          </div>
+        </div>
       </section>
       <section class="panel scoring">
-        <div class="section-head"><h2>评分清单</h2><strong id="progress-label"></strong></div><progress id="progress" aria-label="评分进度" value="0"></progress>
+        <div class="section-head">
+          <h2>评分清单</h2>
+          <div class="scoring-tools">
+            <strong id="progress-label"></strong>
+            <button id="start-review" class="primary" type="button">开始评测</button>
+            <button id="cancel-review" class="quiet" type="button" hidden>取消评测</button>
+          </div>
+        </div>
+        <progress id="progress" aria-label="评分进度" value="0"></progress>
         <div id="steps" tabindex="0" aria-label="评分步骤"></div>
-        <div class="actions"><p id="save-state" role="status"></p><button id="start-review" class="primary">开始评测</button><button id="submit-review" class="primary" disabled>确认评分结果</button></div>
+        <div class="actions"><p id="save-state" role="status"></p><button id="submit-review" class="primary" hidden disabled>确认评分结果</button></div>
       </section></div>
 
+    </section>
+    <section id="evaluation-records" aria-labelledby="evaluation-records-title" hidden>
+      <div class="evaluation-records-heading">
+        <div><h1 id="evaluation-records-title">评测记录</h1></div>
+        <div class="record-filters">
+          <label>考生<select id="filter-student"><option value="">全部考生</option></select></label>
+          <label>考评员<select id="filter-assessor"><option value="">全部考评员</option></select></label>
+        </div>
+      </div>
+      <div class="panel evaluation-records-panel">
+        <p id="evaluation-summary" class="muted" role="status"></p>
+        <div id="evaluation-table" class="evaluation-table-scroll" role="region" aria-label="评测记录列表" tabindex="0">
+          <table class="evaluation-table">
+            <thead><tr><th scope="col">评测时间（北京）</th><th scope="col">考生</th><th scope="col">考评员</th><th scope="col">通过项数</th><th scope="col">Rokid 设备</th><th scope="col">操作录像</th><th scope="col">来源</th></tr></thead>
+            <tbody id="evaluation-rows"></tbody>
+          </table>
+        </div>
+      </div>
     </section>
     <section id="trends" hidden>
       <div class="heading"><div><p class="overline">冰美式咖啡 · 模拟数据</p><h1>学生评分趋势</h1></div>
@@ -71,6 +118,41 @@
           <table class="matrix"><caption id="history-caption" class="sr-only"></caption><thead></thead><tbody></tbody><tfoot></tfoot></table>
         </div>
       </div>
+    </section>
+    <section id="live-records" hidden>
+      <div class="live-records-header">
+        <div><h1>直播记录</h1><p class="muted">北京时间 · 按分钟查看 Rokid 转播</p></div>
+        <div class="live-filters">
+          <label>日期<input id="live-date" type="date" min="2000-01-01" max="2099-12-31" required></label>
+          <label>设备<select id="live-filter"><option value="all">全部眼镜</option><option value="0321">Rokid 0321</option><option value="0935">Rokid 0935</option></select></label>
+        </div>
+      </div>
+      <div class="live-status-grid" aria-label="设备当前状态">
+        <div class="panel live-status-card"><strong>Rokid 0321</strong><span id="live-status-0321">正在读取</span><small id="live-last-0321"></small></div>
+        <div class="panel live-status-card"><strong>Rokid 0935</strong><span id="live-status-0935">正在读取</span><small id="live-last-0935"></small></div>
+      </div>
+      <section class="panel live-data" aria-labelledby="live-data-title">
+        <div class="section-head"><h2 id="live-data-title">服务器转播</h2></div>
+        <p class="muted live-data-note">码率是 HLS 视频每秒的数据量。出片速度 1× 表示服务器每秒生成约 1 秒视频。</p>
+        <p id="live-data-state" class="live-empty muted" role="status"></p>
+        <div id="live-data-table" class="live-table-scroll" role="region" tabindex="0" aria-label="服务器转播记录" hidden>
+          <table class="live-table">
+            <thead><tr><th scope="col">时段</th><th scope="col">设备</th><th scope="col">码率</th><th scope="col">出片速度</th><th scope="col">视频时长</th></tr></thead>
+            <tbody id="live-data-rows"></tbody>
+          </table>
+        </div>
+      </section>
+      <section class="panel live-data" aria-labelledby="live-playback-title">
+        <div class="section-head"><h2 id="live-playback-title">此浏览器的首帧用时</h2></div>
+        <p class="muted live-data-note">从发起连接到显示第一帧。记录保存在当前浏览器。</p>
+        <p id="live-playback-state" class="live-empty muted"></p>
+        <div id="live-playback-table" class="live-table-scroll" role="region" tabindex="0" aria-label="此浏览器的首帧记录" hidden>
+          <table class="live-table">
+            <thead><tr><th scope="col">连接时间</th><th scope="col">设备</th><th scope="col">首帧用时</th></tr></thead>
+            <tbody id="live-playback-rows"></tbody>
+          </table>
+        </div>
+      </section>
     </section>
   </main>
   <dialog id="sheet" aria-labelledby="sheet-title"><div class="section-head"><h2 id="sheet-title"></h2><button id="close" aria-label="关闭" class="quiet">关闭</button></div><div id="sheet-body"></div></dialog>

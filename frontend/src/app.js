@@ -1,69 +1,119 @@
 import './history.js';
+import './live-records.js';
 import { steps } from './rubric.js';
-import { connectVideo } from './player.js';
+import { connectDeviceVideo } from './player.js';
+import { students } from './evaluation-data.js';
+import { evaluationPeople, evaluationTime, setupEvaluationRecords } from './evaluation-records.js';
 
 const $ = selector => document.querySelector(selector);
 const sheet = $('#sheet');
 const sheetBody = $('#sheet-body');
-const defaultSource = import.meta.env.VITE_STREAM_URL || '';
-const srsBase = import.meta.env.VITE_SRS_BASE_URL?.trim();
 // An already-open reviewer tab keeps its draft. New visits share this browser's guest records.
 const previousReviewer = sessionStorage.getItem('coffee-review.user');
 const key = kind => previousReviewer
   ? 'coffee-review.' + kind + '.' + previousReviewer
   : 'coffee-review.guest.' + kind;
-const deviceList = $('#live-device');
-let savedSource = sessionStorage.getItem(key('source'));
-if (srsBase) {
-  const base = srsBase.replace(/\/+$/, '');
-  for (const option of deviceList.options) {
-    const relayUrl = base + option.dataset.relayPath;
-    if (savedSource === option.value) savedSource = relayUrl;
-    option.value = relayUrl;
+
+const recordPrefix = key('records') + '.';
+function readLocal(storageKey) {
+  try {
+    return JSON.parse(localStorage.getItem(storageKey));
+  } catch {
+    return null;
   }
 }
-function selectSource(url) {
-  let custom = deviceList.querySelector('[data-custom]');
-  if (!Array.from(deviceList.options).some(option => option.value === url)) {
-    if (!custom) {
-      custom = new Option();
-      custom.dataset.custom = '';
-      deviceList.add(custom);
+
+function readRecords() {
+  const legacy = readLocal(key('records'));
+  const records = Array.isArray(legacy) ? legacy.filter(record => record?.answers) : [];
+  try {
+    for (const storageKey of Object.keys(localStorage)) {
+      if (!storageKey.startsWith(recordPrefix)) continue;
+      const record = readLocal(storageKey);
+      if (record?.answers) records.push(record);
     }
-    custom.textContent = '自定义 · ' + url;
-    custom.value = url;
+  } catch {
+    // Storage can be restricted by browser settings.
   }
-  deviceList.value = url;
+  return records;
 }
-selectSource(savedSource || defaultSource || deviceList.value);
-function useSource(url) {
-  selectSource(url);
-  sessionStorage.setItem(key('source'), url);
-  if (liveRequested) startLive(url);
-}
-deviceList.onchange = () => useSource(deviceList.value);
+
 const fresh = () => ({ answers: {}, startedAt: null });
-let draft = JSON.parse(localStorage.getItem(key('draft')) || 'null') || fresh();
+const draftKey = key('draft');
+const storedDraft = readLocal(draftKey);
+let draft = storedDraft?.answers && !readRecords().some(record =>
+  storedDraft.id ? record.id === storedDraft.id : record.startedAt === storedDraft.startedAt
+) ? storedDraft : fresh();
 // Earlier versions created an empty timestamped draft after submission.
 if (!draft.active && !Object.keys(draft.answers).length) draft.startedAt = null;
-let liveRequested = false;
-function startLive(url) {
-  liveRequested = true;
-  if (!url) { $('#source').click(); return; }
-  $('#start-live').textContent = '重新连接直播';
-  connectVideo(url);
+
+const studentList = $('#evaluation-student');
+const assessorList = $('#evaluation-assessor');
+function populateParticipants(select, filter, participants, savedId) {
+  for (const { id, name } of participants) {
+    select.add(new Option(name, id));
+    filter.add(new Option(name, id));
+  }
+  if (participants.some(person => person.id === savedId)) select.value = savedId;
 }
-$('#start-live').onclick = () => startLive(deviceList.value);
-$('#start-review').onclick = () => {
-  draft.startedAt = Date.now();
-  draft.active = true;
+
+populateParticipants(studentList, $('#filter-student'), students, draft.studentId || sessionStorage.getItem(key('student')));
+populateParticipants(assessorList, $('#filter-assessor'), students, draft.assessorId || sessionStorage.getItem(key('assessor')));
+studentList.onchange = () => sessionStorage.setItem(key('student'), studentList.value);
+assessorList.onchange = () => sessionStorage.setItem(key('assessor'), assessorList.value);
+
+const deviceList = $('#live-device');
+const requestedDevice = new URLSearchParams(location.search).get('device');
+const savedSource = sessionStorage.getItem(key('source'));
+const savedDevice = draft.deviceId || requestedDevice || sessionStorage.getItem(key('device'))
+  || savedSource?.match(/\/rokid-(\d+)\.m3u8(?:[?#]|$)/)?.[1];
+if (Array.from(deviceList.options).some(option => option.value === savedDevice)) {
+  deviceList.value = savedDevice;
+}
+deviceList.onchange = () => {
+  sessionStorage.setItem(key('device'), deviceList.value);
+  if (liveRequested) startLive();
+};
+let liveRequested = false;
+function startLive() {
+  liveRequested = true;
+  $('#start-live').textContent = '重新连接直播';
+  connectDeviceVideo(deviceList.value);
+}
+$('#start-live').onclick = startLive;
+if (requestedDevice === deviceList.value) startLive();
+const toggleLive = $('#toggle-live');
+toggleLive.onclick = () => {
+  const screen = $('#live-screen');
+  screen.hidden = !screen.hidden;
+  $('#collapsed-device').hidden = !screen.hidden;
+  $('#collapsed-device').textContent = `Rokid ${deviceList.value}`;
+  toggleLive.closest('.desk').classList.toggle('live-collapsed', screen.hidden);
+  toggleLive.setAttribute('aria-expanded', String(!screen.hidden));
+  toggleLive.textContent = screen.hidden ? '展开直播' : '收起直播';
+};
+
+const reviewActive = () => Boolean(draft.startedAt && draft.studentId && draft.deviceId
+  && students.some(person => person.id === draft.assessorId));
+function startReview() {
+  if (reviewActive() || !studentList.reportValidity() || !assessorList.reportValidity()) return;
+  const student = students.find(person => person.id === studentList.value);
+  const assessor = students.find(person => person.id === assessorList.value);
+  const startedAt = draft.startedAt || Date.now();
+  draft = {
+    ...draft, startedAt, active: true,
+    id: draft.id ?? crypto.randomUUID?.() ?? `${startedAt}-${crypto.getRandomValues(new Uint32Array(2)).join('-')}`,
+    studentId: student.id, studentName: student.name,
+    assessorId: assessor.id, assessorName: assessor.name,
+    deviceId: deviceList.value,
+  };
   save();
   renderChecklist();
-};
-const completed = answer => answer?.result === 'pass' || (answer?.result === 'fail' && answer.errors.length > 0);
+  $('#steps .choice').focus({ preventScroll: true });
+}
+$('#start-review').onclick = startReview;
+const completed = answer => answer?.result === 'pass' || (answer?.result === 'fail' && answer.errors?.length > 0);
 const count = () => steps.filter(step => completed(draft.answers[step.id])).length;
-const formatTime = stamp => new Date(stamp).toLocaleString('zh-CN', { hour12: false });
-const readRecords = () => JSON.parse(localStorage.getItem(key('records')) || '[]');
 function button(label, className, handler) {
   const b = document.createElement('button');
   b.textContent = label; b.className = className; b.onclick = handler;
@@ -71,8 +121,8 @@ function button(label, className, handler) {
 }
 function save() {
   try {
-    localStorage.setItem(key('draft'), JSON.stringify(draft));
-    $('#save-state').textContent = '草稿已保存在此浏览器';
+    localStorage.setItem(draftKey, JSON.stringify(draft));
+    $('#save-state').textContent = draft.startedAt ? '评测进行中，草稿已保存在此浏览器。' : '尚未开始评测';
     return true;
   } catch { $('#save-state').textContent = '本地存储不可用，评分未保存。'; return false; }
 }
@@ -82,24 +132,10 @@ function modal(title) {
   if (!sheet.open) sheet.showModal();
 }
 $('#close').onclick = () => sheet.close();
-$('#source').onclick = () => {
-  modal('设置视频源');
-  sheetBody.innerHTML = '<form><label>视频流地址<input type="url" placeholder="http://眼镜IP:8080/" required></label><p class="muted">眼镜直连请填 http://眼镜IP:8080/，也支持 HLS（.m3u8）和普通视频地址。</p><p role="alert" class="error"></p><button class="primary">保存视频源</button></form>';
-  const input = sheetBody.querySelector('input');
-  input.value = deviceList.value;
-  sheetBody.querySelector('form').onsubmit = event => {
-    event.preventDefault();
-    const url = new URL(input.value);
-    if (!['http:', 'https:'].includes(url.protocol)) {
-      sheetBody.querySelector('.error').textContent = '请填写 HTTP 或 HTTPS 地址。'; return;
-    }
-    useSource(url.href);
-    sheet.close();
-  };
-};
 function renderChecklist() {
   const list = $('#steps');
   list.replaceChildren();
+  const active = reviewActive();
   let group;
   for (const step of steps) {
     if (group !== step.group) {
@@ -122,7 +158,7 @@ function renderChecklist() {
         draft.answers[step.id] = { result, errors: [] };
         save(); updateRow(row, step); updateProgress();
       });
-      choice.disabled = !draft.startedAt;
+      choice.disabled = !active;
       row.querySelector('.choices').append(choice);
     }
     updateRow(row, step);
@@ -143,7 +179,8 @@ function updateRow(row, step) {
   field.innerHTML = '<legend>错误类型 <small>至少选一项，可多选</small></legend>';
   for (const reason of step.errors) {
     const label = document.createElement('label'), box = document.createElement('input');
-    box.type = 'checkbox'; box.value = reason.id; box.checked = answer.errors.includes(reason.id);
+    box.type = 'checkbox'; box.value = reason.id; box.checked = Boolean(answer.errors?.includes(reason.id));
+    box.disabled = !reviewActive();
     box.onchange = () => {
       answer.errors = Array.from(field.querySelectorAll(':checked'), item => item.value);
       save(); updateProgress();
@@ -154,15 +191,35 @@ function updateRow(row, step) {
 }
 function updateProgress() {
   const total = count();
+  const active = reviewActive();
   $('#progress').max = steps.length;
   $('#progress').value = total;
   $('#progress-label').textContent = total + ' / ' + steps.length + ' 已评';
-  $('#start-review').hidden = Boolean(draft.startedAt);
-  $('#submit-review').hidden = !draft.startedAt;
-  if (!draft.startedAt) $('#save-state').textContent = '尚未开始评测';
-  $('#submit-review').disabled = total !== steps.length;
+  $('#start-review').hidden = active;
+  $('#start-review').textContent = draft.startedAt ? '继续评测' : '开始评测';
+  $('#cancel-review').hidden = !draft.startedAt;
+  $('#submit-review').hidden = !active;
+  $('#submit-review').disabled = !active || total !== steps.length;
+  studentList.disabled = assessorList.disabled = deviceList.disabled = active;
 }
 $('#submit-review').onclick = confirmReview;
+$('#cancel-review').onclick = () => {
+  modal('取消本次评测');
+  const text = document.createElement('p');
+  text.textContent = '取消后，本次未提交的评分会被清除。';
+  sheetBody.append(text, button('确认取消评测', 'quiet submit', () => {
+    const current = draft;
+    draft = fresh();
+    if (!save()) {
+      draft = current;
+      $('#sheet-title').textContent = '取消失败，请重试';
+      return;
+    }
+    renderChecklist();
+    sheet.close();
+    $('#start-review').focus({ preventScroll: true });
+  }));
+};
 function resultLabel(answer) {
   if (!answer) return '待评';
   if (!completed(answer)) return '待选错误';
@@ -177,7 +234,7 @@ function rows(answers) {
     text.textContent = step.id + '. ' + step.label;
     tag.textContent = resultLabel(answer); tag.className = completed(answer) ? answer.result : '';
     el.append(text, tag);
-    if (answer?.errors.length) {
+    if (answer?.errors?.length) {
       const reason = document.createElement('small');
       reason.textContent = step.errors.filter(e => answer.errors.includes(e.id)).map(e => e.text).join('、');
       el.append(reason);
@@ -185,27 +242,51 @@ function rows(answers) {
     sheetBody.append(el);
   }
 }
+function showEvaluation(record, title) {
+  modal(title);
+  const description = document.createElement('p');
+  const [student, assessor] = evaluationPeople(record);
+  description.className = 'evaluation-detail muted';
+  description.textContent = [
+    `考生 ${student}`, `考评员 ${assessor}`,
+    record.deviceId && `Rokid ${record.deviceId}`,
+    record.submittedAt && `${evaluationTime(record.submittedAt)}（北京）`,
+    record.sample && '模拟结果',
+  ].filter(Boolean).join(' · ');
+  sheetBody.append(description);
+  rows(record.answers);
+}
+
+const renderEvaluationRecords = setupEvaluationRecords(readRecords, record => showEvaluation(record, '评测明细'));
+window.addEventListener('storage', event => {
+  const changed = event.key;
+  if (changed === null || changed === key('records') || changed.startsWith(recordPrefix)) renderEvaluationRecords();
+});
+
 function confirmReview() {
-  modal('核对评分结果'); rows(draft.answers);
+  if (!reviewActive() || count() !== steps.length) return;
+  showEvaluation(draft, '核对评分结果');
   sheetBody.append(button('提交本次评分', 'primary submit', () => {
-    const record = { ...draft, reviewer: previousReviewer || '访客', submittedAt: Date.now() };
+    const record = { ...draft, submittedAt: Date.now() };
     try {
-      const records = readRecords().filter(r => r.startedAt !== record.startedAt);
-      localStorage.setItem(key('records'), JSON.stringify([record, ...records]));
-      draft = fresh(); save(); renderChecklist(); modal('评分已保存');
-      sheetBody.textContent = '本次评分已保存，可在评分记录中查看。';
-    } catch { $('#sheet-title').textContent = '保存失败，请重试'; }
+      localStorage.setItem(recordPrefix + record.id, JSON.stringify(record));
+    } catch {
+      $('#sheet-title').textContent = '保存失败，请重试';
+      return;
+    }
+    draft = fresh();
+    save();
+    renderChecklist();
+    renderEvaluationRecords();
+    modal('评分已保存');
+    sheetBody.append('本次评分已保存在此浏览器。', button('查看评测记录', 'primary submit', () => {
+      $('#filter-student').value = $('#filter-assessor').value = '';
+      renderEvaluationRecords();
+      sheet.close();
+      location.hash = 'evaluation-records';
+    }));
   }));
 }
-$('#records').onclick = () => {
-  modal('评分记录'); const records = readRecords();
-  if (!records.length) { sheetBody.textContent = '暂无已提交的评分。'; return; }
-  for (const record of records) {
-    const passes = Object.values(record.answers).filter(a => a.result === 'pass').length;
-    sheetBody.append(button(formatTime(record.submittedAt) + ' · ' + passes + ' 项通过', 'review-row', () => {
-      modal('评分记录 · ' + record.reviewer); rows(record.answers);
-    }));
-  }
-};
-$('#save-state').textContent = '评分保存在此浏览器';
+$('#save-state').textContent = reviewActive() ? '评测进行中，草稿已保存在此浏览器。'
+  : draft.startedAt ? '请确认考生和考评员，以继续已有草稿。' : '尚未开始评测';
 renderChecklist();

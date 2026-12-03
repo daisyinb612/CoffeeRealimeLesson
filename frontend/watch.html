@@ -1,0 +1,26 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>Rokid 直播</title>
+  <link rel="icon" href="data:,">
+  <link rel="stylesheet" href="/src/style.css">
+</head>
+<body class="watch-page">
+  <main>
+    <header class="section-head">
+      <h1 id="watch-title">Rokid 直播</h1>
+      <button class="quiet" id="watch-reconnect">重新连接</button>
+    </header>
+    <div class="viewer">
+      <div class="screen">
+        <video id="video" playsinline controls muted hidden aria-labelledby="watch-title"></video>
+        <div id="video-empty"><strong>等待接入直播</strong></div>
+      </div>
+    </div>
+    <p id="video-state" role="status" class="muted"></p>
+  </main>
+  <script type="module" src="/src/watch.js"></script>
+</body>
+</html>

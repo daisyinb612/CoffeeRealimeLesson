@@ -1,28 +1,5 @@
 import { steps } from './rubric.js';
-
-// Each mock practice maps a failed step to its selected errotype numbers.
-const students = [
-  { name: '钱馨蕊', practices: [
-    {2:[1], 3:[1,6], 4:[2], 5:[2], 6:[2,4], 9:[3], 10:[2], 11:[2]},
-    {2:[4], 3:[1,6], 4:[2], 6:[2], 10:[1], 11:[2]},
-    {3:[1,6], 4:[4], 6:[2], 8:[2]}
-  ] },
-  { name: '刘清心', practices: [
-    {1:[1], 3:[1,6], 6:[2], 7:[1], 9:[1], 11:[2], 12:[1]},
-    {3:[1,6], 7:[1], 9:[2], 12:[2]},
-    {3:[1,6], 7:[2], 12:[1]}
-  ] },
-  { name: '袁宏涛', practices: [
-    {2:[2], 3:[1,6], 5:[2], 6:[2], 8:[1], 10:[1], 11:[1,2], 13:[4]},
-    {3:[1,6], 5:[2], 6:[2], 8:[1], 11:[2], 13:[1]},
-    {5:[1], 8:[2], 13:[4]}
-  ] },
-  { name: '陈威寅', practices: [
-    {3:[1,6], 4:[3], 6:[2], 11:[2]},
-    {3:[1,7], 6:[4], 11:[2]},
-    {3:[1], 6:[2]}
-  ] }
-];
+import { students } from './evaluation-data.js';
 
 const practices = students.flatMap(student => student.practices);
 // Short axis labels follow the rubric order within each scoring step.
@@ -161,12 +138,15 @@ drawer.onclick = event => {
   if (event.target.closest('a') || (event.target === drawer && event.clientX >= drawer.getBoundingClientRect().right)) drawer.close();
 };
 
+const pages = Array.from(drawer.querySelectorAll('a'), link => link.hash);
+const pageLinks = document.querySelectorAll('#navigation a, .page-tabs a');
 function showPage() {
-  const page = location.hash === '#trends' ? 'trends' : 'workspace';
-  for (const link of drawer.querySelectorAll('a')) {
-    const id = link.hash.slice(1);
-    document.getElementById(id).hidden = page !== id;
-    if (id === page) link.setAttribute('aria-current', 'page');
+  const active = pages.includes(location.hash) ? location.hash : pages[0];
+  for (const page of pages) {
+    document.getElementById(page.slice(1)).hidden = page !== active;
+  }
+  for (const link of pageLinks) {
+    if (link.hash === active) link.setAttribute('aria-current', 'page');
     else link.removeAttribute('aria-current');
   }
   window.scrollTo(0, 0);
