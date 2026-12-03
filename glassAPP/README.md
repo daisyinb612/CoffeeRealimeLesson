@@ -2,7 +2,7 @@
 
 这是基于 EKLiveCam 1.0.0 的 Rokid Glasses 端 APK 二次开发目录。开发版应用 ID 为 `com.coffeerealtime.livecam`。原件保存在 `original/EKLiveCam_v1.0.0.apk`，SHA-256 为 `eb79de7276098ea0cb9623c65982f2a5729c53de2cee89e7a214a5eb13f9e026`。
 
-眼镜版通过 HTTPS 向服务器主动发送摄像头画面。安装对应编号的 APK 并联网，进入应用后轻触眼镜开始或停止推流。服务器在固定的 `rokid-0321` 和 `rokid-0935` 地址分发直播。
+眼镜版通过 HTTPS 向服务器主动发送摄像头画面。安装对应编号的 APK 并联网，进入应用后轻触眼镜开始推流，返回或退出应用停止推流。服务器在固定的 `rokid-0321` 和 `rokid-0935` 地址分发直播。
 
 ## 开发和打包
 
@@ -30,6 +30,6 @@ adb -s SERIAL shell am start -n com.coffeerealtime.livecam/kr.pe.eung.livecam.Ma
 
 ## 眼镜实时问答
 
-直播期间双指轻触触控板开始录音，再双指轻触提交。首次授予录音权限后重新触发问答。眼镜通过自家后端接收回复并从镜腿扬声器播放。打包配置可用 `https_realtime_base` 指定 HTTPS 服务根地址，默认为 JPEG 接收地址同域名下的 `/api/v1/rokid`。
+问答连接成功后，眼镜显示「Qwen 问答已连接」并播放一次开场白。直播期间单指轻触触控板开始录音，再轻触提交。首次授予麦克风权限后开始录音。屏幕在推流状态下方显示「正在和 Qwen 对话」及当前进度。眼镜通过自家后端接收回复并从镜腿扬声器播放。打包配置可用 `https_realtime_base` 指定 HTTPS 服务根地址，默认为 JPEG 接收地址同域名下的 `/api/v1/rokid`。
 
-服务器部署与模型配置见 [实时后端](../realtime_forglass/README.md)。双指轻触和播音路由待真机确认。
+服务器部署与模型配置见 [实时后端](../realtime_forglass/README.md)。

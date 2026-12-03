@@ -31,7 +31,7 @@ flowchart LR
 
 ## 从提问到播出
 
-1. **开始直播。** 用户轻触触控板启停直播。开始时眼镜生成 `session_id` 并向自家后端登记，后台启动录像任务。首版使用触控板双指轻触开始录音，再双指轻触提交。眼镜显示「正在听」「正在回答」等简短状态，键位待 0321 真机验证。 [现有眼镜操作](../glassAPP/README.md#安装和试流) · [Rokid 按键文档](https://custom.rokid.com/prod/rokid_web/ff28c865a9634876be98cbc293588460/pc/cn/index.html?documentId=89cdeabac11f493bab24eac21150b984)
+1. **开始直播。** 用户轻触触控板开始直播，返回或退出应用停止直播。开始时眼镜生成 `session_id` 并向自家后端登记，后台启动录像任务。收到 `session.ready` 后，眼镜显示问答已连接并播放一次开场白。直播期间单指轻触开始录音，再轻触提交。眼镜在推流状态下方显示「正在和 Qwen 对话」及录音、等待或播音进度。 [现有眼镜操作](../glassAPP/README.md#眼镜实时问答) · [Rokid 按键文档](https://custom.rokid.com/prod/rokid_web/ff28c865a9634876be98cbc293588460/pc/cn/index.html?documentId=89cdeabac11f493bab24eac21150b984)
 2. **开始一轮问答。** 眼镜在直播期间维持一条到自家后端的 WSS，开始录音时发送 `turn.start`。后端登记该轮及生效参数版本，同时开启百炼连接并暂存已收到的音频块。收到 `session.created` 后配置音频与文本输出、用户语音转录、Manual 模式（`turn_detection: null`）及课程提示词。收到 `session.updated` 后开始转发音频。每轮建立独立的百炼会话，自家后端的场次 ID 将各轮归入同一份聊天历史。 [百炼 WebSocket 会话](https://help.aliyun.com/zh/model-studio/omni-realtime-websocket-access) · [百炼用户语音转录事件](https://help.aliyun.com/zh/model-studio/server-events#conversation-item-input-audio-transcription-completed)
 3. **输入语音和画面。** 后端用 `input_audio_buffer.append` 送入首个音频块，再按约 1 张/秒通过 `input_image_buffer.append` 送入同设备的新 JPEG。模型侧从 480p 起步，服务端确认单张 Base64 编码后的大小在官方 256 KB 限制内。首版以 **接收后 2 秒**作为可配置的帧龄初值。提交前检查本轮最后一张已发送的画面，缺失或过旧时补取一次。拿不到符合条件的画面时显示「画面暂不可用，请重试」，结束本轮。 [百炼图片输入规则](https://help.aliyun.com/zh/model-studio/client-events#input-image-buffer-append)
 4. **提交并生成回复。** 眼镜先发送剩余录音块，再发送 `turn.commit`。后端在同一百炼会话中提交 `input_audio_buffer.commit`，收到 `input_audio_buffer.committed` 后发送 `response.create`。 [百炼 Manual 模式](https://help.aliyun.com/zh/model-studio/realtime#realtime-image-input)

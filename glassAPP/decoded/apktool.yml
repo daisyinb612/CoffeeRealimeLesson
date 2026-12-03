@@ -7,8 +7,8 @@ sdkInfo:
   minSdkVersion: 26
   targetSdkVersion: 34
 versionInfo:
-  versionCode: 5
-  versionName: 1.0.0-dev.5
+  versionCode: 6
+  versionName: 1.0.0-dev.6
 resourcesInfo:
   packageId: 127
 doNotCompress:
@@ -58,4 +58,5 @@ doNotCompress:
 - META-INF/kotlinx_coroutines_android.version
 - META-INF/kotlinx_coroutines_core.version
 - assets/dexopt/baseline.prof
+- assets/qwen_greeting.mp3
 - assets/dexopt/baseline.profm

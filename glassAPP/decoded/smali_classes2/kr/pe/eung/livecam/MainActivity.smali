@@ -657,71 +657,51 @@
 .method public dispatchKeyEvent(Landroid/view/KeyEvent;)Z
     .locals 2
 
-    const-string v0, "event"
-
-    invoke-static {p1, v0}, Lkotlin/jvm/internal/Intrinsics;->checkNotNullParameter(Ljava/lang/Object;Ljava/lang/String;)V
-
-    .line 225
     invoke-virtual {p1}, Landroid/view/KeyEvent;->getKeyCode()I
-
     move-result v0
 
-    const/16 v1, 0x53
-
-    if-ne v0, v1, :check_stream_key
-
-    iget-object v0, p0, Lkr/pe/eung/livecam/MainActivity;->cloudPublisher:Lkr/pe/eung/livecam/CloudPublisher;
-
-    if-eqz v0, :cond_1
-
-    invoke-virtual {p1}, Landroid/view/KeyEvent;->getAction()I
-
-    move-result v1
-
-    const/4 p1, 0x1
-
-    if-ne v1, p1, :return_question_key
-
-    invoke-virtual {v0}, Lkr/pe/eung/livecam/CloudPublisher;->toggleQuestion()V
-
-    :return_question_key
-    return p1
-
-    :check_stream_key
     const/16 v1, 0x42
+    if-eq v0, v1, :single_tap
 
-    if-ne v0, v1, :cond_1
-
+    # Keep the existing alternate question key during a live session.
+    const/16 v1, 0x53
+    if-ne v0, v1, :delegate
+    iget-object v0, p0, Lkr/pe/eung/livecam/MainActivity;->cloudPublisher:Lkr/pe/eung/livecam/CloudPublisher;
+    if-eqz v0, :delegate
     invoke-virtual {p1}, Landroid/view/KeyEvent;->getAction()I
-
     move-result v0
+    const/4 v1, 0x1
+    if-ne v0, v1, :handled
+    invoke-virtual {p1}, Landroid/view/KeyEvent;->isCanceled()Z
+    move-result v0
+    if-nez v0, :handled
+    goto :tap
 
-    if-nez v0, :cond_1
+    :single_tap
+    invoke-virtual {p1}, Landroid/view/KeyEvent;->getAction()I
+    move-result v0
+    if-nez v0, :handled
+    invoke-virtual {p1}, Landroid/view/KeyEvent;->getRepeatCount()I
+    move-result v0
+    if-nez v0, :handled
 
-    .line 226
-    iget-boolean p1, p0, Lkr/pe/eung/livecam/MainActivity;->isStreaming:Z
+    :tap
+    iget-object v0, p0, Lkr/pe/eung/livecam/MainActivity;->cloudPublisher:Lkr/pe/eung/livecam/CloudPublisher;
+    if-eqz v0, :start_streaming
+    invoke-virtual {v0}, Lkr/pe/eung/livecam/CloudPublisher;->toggleQuestion()V
+    goto :handled
 
-    if-eqz p1, :cond_0
-
-    invoke-direct {p0}, Lkr/pe/eung/livecam/MainActivity;->stopStreaming()V
-
-    goto :goto_0
-
-    :cond_0
+    :start_streaming
     invoke-direct {p0}, Lkr/pe/eung/livecam/MainActivity;->startStreaming()V
 
-    :goto_0
-    const/4 p1, 0x1
+    :handled
+    const/4 v0, 0x1
+    return v0
 
-    return p1
-
-    .line 229
-    :cond_1
+    :delegate
     invoke-super {p0, p1}, Landroidx/appcompat/app/AppCompatActivity;->dispatchKeyEvent(Landroid/view/KeyEvent;)Z
-
-    move-result p1
-
-    return p1
+    move-result v0
+    return v0
 .end method
 
 .method protected onCreate(Landroid/os/Bundle;)V
@@ -813,6 +793,15 @@
     .locals 1
 
     invoke-super {p0, p1, p2, p3}, Landroidx/appcompat/app/AppCompatActivity;->onRequestPermissionsResult(I[Ljava/lang/String;[I)V
+    const/16 v0, 0x197
+    if-ne p1, v0, :camera_result
+
+    iget-object v0, p0, Lkr/pe/eung/livecam/MainActivity;->cloudPublisher:Lkr/pe/eung/livecam/CloudPublisher;
+    if-eqz v0, :done
+    invoke-virtual {v0}, Lkr/pe/eung/livecam/CloudPublisher;->microphonePermissionResult()V
+    goto :done
+
+    :camera_result
     const/16 v0, 0x64
     if-ne p1, v0, :done
 

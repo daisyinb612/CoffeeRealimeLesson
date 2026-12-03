@@ -26,14 +26,20 @@ final class CloudPublisher implements Runnable {
     private volatile HttpsURLConnection connection;
     private long lastFrameAt;
     private String lastStatus;
+    private String streamStatus = "连接服务器…";
+    private String questionStatus = "";
 
     CloudPublisher(Activity activity, TextView status) {
         this.status = status;
-        this.realtime = new RealtimeSession(activity);
+        this.realtime = new RealtimeSession(activity, this::showQuestionStatus);
     }
 
     void toggleQuestion() {
         realtime.toggleQuestion();
+    }
+
+    void microphonePermissionResult() {
+        realtime.microphonePermissionResult();
     }
 
     static String standbyText() {
@@ -170,9 +176,21 @@ final class CloudPublisher implements Runnable {
         }
         lastStatus = text;
         status.post(() -> {
-            if (running) {
-                status.setText(PublishSettings.DEVICE + " · " + text);
-            }
+            streamStatus = text;
+            renderStatus();
         });
+    }
+
+    private void showQuestionStatus(String text) {
+        status.post(() -> {
+            questionStatus = text;
+            renderStatus();
+        });
+    }
+
+    private void renderStatus() {
+        if (running) {
+            status.setText(PublishSettings.DEVICE + " · " + streamStatus + "\n" + questionStatus);
+        }
     }
 }
