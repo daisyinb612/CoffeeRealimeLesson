@@ -34,8 +34,12 @@ final class CloudPublisher implements Runnable {
         this.realtime = new RealtimeSession(activity, this::showQuestionStatus);
     }
 
-    void toggleQuestion() {
-        realtime.toggleQuestion();
+    void startQuestion() {
+        realtime.startQuestion();
+    }
+
+    void setQuestionForeground(boolean visible) {
+        realtime.setForeground(visible);
     }
 
     void microphonePermissionResult() {

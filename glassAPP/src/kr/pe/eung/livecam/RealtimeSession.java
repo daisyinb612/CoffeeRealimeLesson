@@ -10,6 +10,7 @@ import android.media.AudioRecord;
 import android.media.AudioTrack;
 import android.media.MediaPlayer;
 import android.media.MediaRecorder;
+import android.os.SystemClock;
 
 import org.json.JSONException;
 import org.json.JSONObject;
@@ -34,9 +35,9 @@ import okio.ByteString;
 final class RealtimeSession {
     private static final int MICROPHONE_PERMISSION = 407;
     private static final int INPUT_RATE = 16000;
-    private static final int INPUT_CHUNK = 640;
+    private static final int INPUT_CHUNK = INPUT_RATE * 2 * SpeechEndpoint.FRAME_MS / 1000;
     private static final long MAX_AUDIO_QUEUE_BYTES = 64000;
-    private static final int MAX_SECONDS = 45;
+    private static final long RECORD_READ_TIMEOUT_MS = 2000;
     private static final String READY = "Qwen 问答已连接 · 轻触提问";
     private static final String CONVERSATION = "正在和 Qwen 对话";
     private static final AudioAttributes SPEECH_AUDIO = new AudioAttributes.Builder()
@@ -58,7 +59,9 @@ final class RealtimeSession {
     private volatile boolean registered;
     private WebSocket socket;
     private boolean ready;
+    private boolean foreground = true;
     private boolean permissionPending;
+    private boolean startOnResume;
     private boolean greeted;
     private MediaPlayer greeting;
     private Turn turn;
@@ -98,25 +101,20 @@ final class RealtimeSession {
         });
     }
 
-    void toggleQuestion() {
+    void startQuestion() {
         dispatch(() -> {
-            if (!ready) return;
-            if (turn == null) {
-                if (hasMicrophonePermission()) {
-                    begin();
-                } else if (!permissionPending) {
-                    stopGreeting();
-                    permissionPending = true;
-                    show("请允许麦克风");
-                    activity.runOnUiThread(() -> {
-                        if (active && !activity.isFinishing()) {
-                            activity.requestPermissions(new String[]{Manifest.permission.RECORD_AUDIO}, MICROPHONE_PERMISSION);
-                        }
-                    });
-                }
-            } else if (turn.listening) {
-                turn.listening = false;
-                show(CONVERSATION + " · 等待回答");
+            if (!foreground || !ready || turn != null || permissionPending) return;
+            if (hasMicrophonePermission()) {
+                begin();
+            } else {
+                stopGreeting();
+                permissionPending = true;
+                show("请允许麦克风");
+                activity.runOnUiThread(() -> {
+                    if (active && !activity.isFinishing()) {
+                        activity.requestPermissions(new String[]{Manifest.permission.RECORD_AUDIO}, MICROPHONE_PERMISSION);
+                    }
+                });
             }
         });
     }
@@ -127,9 +125,25 @@ final class RealtimeSession {
             permissionPending = false;
             if (!hasMicrophonePermission()) {
                 show("麦克风未授权 · 轻触重试");
-            } else if (ready && turn == null) {
-                begin();
+            } else if (ready) {
+                if (foreground) begin();
+                else startOnResume = true;
             }
+        });
+    }
+
+    void setForeground(boolean visible) {
+        dispatch(() -> {
+            foreground = visible;
+            if (!visible) {
+                stopGreeting();
+                if (turn != null) fail(turn, READY);
+                return;
+            }
+            boolean start = startOnResume;
+            startOnResume = false;
+            if (ready && start) begin();
+            else if (ready) playGreeting();
         });
     }
 
@@ -231,6 +245,7 @@ final class RealtimeSession {
     }
 
     private void begin() {
+        if (turn != null) return;
         stopGreeting();
         Turn current = new Turn(socket);
         if (!event(current, "turn.start")) {
@@ -238,16 +253,16 @@ final class RealtimeSession {
             return;
         }
         turn = current;
-        show(CONVERSATION + " · 正在听，轻触提交");
+        show(CONVERSATION + " · 正在听，说完自动提交");
         new Thread(() -> record(current), "coffee-microphone").start();
-        control.schedule(() -> {
-            if (turn == current) current.listening = false;
-        }, MAX_SECONDS, TimeUnit.SECONDS);
     }
 
     private void record(Turn current) {
         AudioRecord recorder = null;
+        SpeechEndpoint endpoint = new SpeechEndpoint();
+        SpeechEndpoint.Decision decision = SpeechEndpoint.Decision.LISTENING;
         try {
+            if (current.cancelled) return;
             int minimum = AudioRecord.getMinBufferSize(INPUT_RATE, AudioFormat.CHANNEL_IN_MONO,
                     AudioFormat.ENCODING_PCM_16BIT);
             if (minimum <= 0) throw new IOException("麦克风格式不可用");
@@ -259,32 +274,53 @@ final class RealtimeSession {
                 throw new IOException("麦克风没有开始录音");
             }
             byte[] buffer = new byte[INPUT_CHUNK];
-            while (current.listening && !current.cancelled) {
-                int size = recorder.read(buffer, 0, buffer.length);
+            int filled = 0;
+            long lastAudio = SystemClock.elapsedRealtime();
+            while (!current.cancelled && decision == SpeechEndpoint.Decision.LISTENING) {
+                int size = recorder.read(buffer, filled, buffer.length - filled, AudioRecord.READ_NON_BLOCKING);
                 if (size < 0) throw new IOException("录音失败");
-                if (size == 0) continue;
+                if (size == 0) {
+                    if (SystemClock.elapsedRealtime() - lastAudio >= RECORD_READ_TIMEOUT_MS) {
+                        throw new IOException("没有收到麦克风数据");
+                    }
+                    Thread.sleep(10);
+                    continue;
+                }
+                lastAudio = SystemClock.elapsedRealtime();
+                filled += size;
+                if (filled < buffer.length) continue;
+                decision = endpoint.accept(buffer);
+                if (current.cancelled || decision == SpeechEndpoint.Decision.NO_SPEECH) break;
                 if (current.socket.queueSize() > MAX_AUDIO_QUEUE_BYTES
-                        || !current.socket.send(ByteString.of(buffer, 0, size))) {
+                        || !current.socket.send(ByteString.of(buffer))) {
                     throw new IOException("录音发送失败");
                 }
+                filled = 0;
             }
-            dispatch(() -> {
-                if (turn == current && !current.cancelled) {
-                    if (event(current, "turn.commit")) {
-                        show(CONVERSATION + " · 等待回答");
-                    } else {
-                        fail(current, "连接已断开");
-                    }
-                }
-            });
-        } catch (IOException | RuntimeException e) {
+        } catch (IOException | InterruptedException | RuntimeException e) {
             dispatch(() -> fail(current, "无法录音或上传"));
+            return;
         } finally {
             if (recorder != null) {
-                if (recorder.getRecordingState() == AudioRecord.RECORDSTATE_RECORDING) recorder.stop();
-                recorder.release();
+                try {
+                    if (recorder.getRecordingState() == AudioRecord.RECORDSTATE_RECORDING) recorder.stop();
+                } finally {
+                    recorder.release();
+                }
             }
         }
+
+        boolean submit = decision == SpeechEndpoint.Decision.SUBMIT;
+        dispatch(() -> {
+            if (turn != current || current.cancelled) return;
+            if (!submit) {
+                fail(current, "没有听到说话 · 轻触重试");
+            } else if (event(current, "turn.commit")) {
+                show(CONVERSATION + " · 等待回答");
+            } else {
+                fail(current, "连接已断开");
+            }
+        });
     }
 
     private void handle(WebSocket source, String message) {
@@ -325,7 +361,7 @@ final class RealtimeSession {
     }
 
     private void playGreeting() {
-        if (greeted) return;
+        if (greeted || !foreground) return;
         greeted = true;
         try (AssetFileDescriptor asset = activity.getAssets().openFd("qwen_greeting.mp3")) {
             MediaPlayer player = new MediaPlayer();
@@ -386,9 +422,9 @@ final class RealtimeSession {
                     samples += wrote / 2;
                 }
             }
-            long drainDeadline = android.os.SystemClock.elapsedRealtime() + 3000;
+            long drainDeadline = SystemClock.elapsedRealtime() + 3000;
             while (!current.cancelled && (player.getPlaybackHeadPosition() & 0xffffffffL) < samples) {
-                if (android.os.SystemClock.elapsedRealtime() >= drainDeadline) {
+                if (SystemClock.elapsedRealtime() >= drainDeadline) {
                     throw new IOException("等待播音结束超时");
                 }
                 Thread.sleep(20);
@@ -422,7 +458,6 @@ final class RealtimeSession {
     private void discardTurn() {
         if (turn != null) {
             turn.cancelled = true;
-            turn.listening = false;
             turn.audio.clear();
             turn = null;
         }
@@ -436,7 +471,6 @@ final class RealtimeSession {
         final String id = UUID.randomUUID().toString();
         final WebSocket socket;
         final ArrayBlockingQueue<byte[]> audio = new ArrayBlockingQueue<>(160);
-        volatile boolean listening = true;
         volatile boolean finished;
         volatile boolean cancelled;
 

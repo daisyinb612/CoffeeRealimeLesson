@@ -661,23 +661,8 @@
     move-result v0
 
     const/16 v1, 0x42
-    if-eq v0, v1, :single_tap
-
-    # Keep the existing alternate question key during a live session.
-    const/16 v1, 0x53
     if-ne v0, v1, :delegate
-    iget-object v0, p0, Lkr/pe/eung/livecam/MainActivity;->cloudPublisher:Lkr/pe/eung/livecam/CloudPublisher;
-    if-eqz v0, :delegate
-    invoke-virtual {p1}, Landroid/view/KeyEvent;->getAction()I
-    move-result v0
-    const/4 v1, 0x1
-    if-ne v0, v1, :handled
-    invoke-virtual {p1}, Landroid/view/KeyEvent;->isCanceled()Z
-    move-result v0
-    if-nez v0, :handled
-    goto :tap
 
-    :single_tap
     invoke-virtual {p1}, Landroid/view/KeyEvent;->getAction()I
     move-result v0
     if-nez v0, :handled
@@ -685,10 +670,9 @@
     move-result v0
     if-nez v0, :handled
 
-    :tap
     iget-object v0, p0, Lkr/pe/eung/livecam/MainActivity;->cloudPublisher:Lkr/pe/eung/livecam/CloudPublisher;
     if-eqz v0, :start_streaming
-    invoke-virtual {v0}, Lkr/pe/eung/livecam/CloudPublisher;->toggleQuestion()V
+    invoke-virtual {v0}, Lkr/pe/eung/livecam/CloudPublisher;->startQuestion()V
     goto :handled
 
     :start_streaming
@@ -702,6 +686,18 @@
     invoke-super {p0, p1}, Landroidx/appcompat/app/AppCompatActivity;->dispatchKeyEvent(Landroid/view/KeyEvent;)Z
     move-result v0
     return v0
+.end method
+
+.method public onWindowFocusChanged(Z)V
+    .locals 1
+
+    invoke-super {p0, p1}, Landroidx/appcompat/app/AppCompatActivity;->onWindowFocusChanged(Z)V
+    iget-object v0, p0, Lkr/pe/eung/livecam/MainActivity;->cloudPublisher:Lkr/pe/eung/livecam/CloudPublisher;
+    if-eqz v0, :done
+    invoke-virtual {v0, p1}, Lkr/pe/eung/livecam/CloudPublisher;->setQuestionForeground(Z)V
+
+    :done
+    return-void
 .end method
 
 .method protected onCreate(Landroid/os/Bundle;)V

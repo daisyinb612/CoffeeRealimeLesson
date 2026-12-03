@@ -30,6 +30,6 @@ adb -s SERIAL shell am start -n com.coffeerealtime.livecam/kr.pe.eung.livecam.Ma
 
 ## 眼镜实时问答
 
-问答连接成功后，眼镜显示「Qwen 问答已连接」并播放一次开场白。直播期间单指轻触触控板开始录音，再轻触提交。首次授予麦克风权限后开始录音。屏幕在推流状态下方显示「正在和 Qwen 对话」及当前进度。眼镜通过自家后端接收回复并从镜腿扬声器播放。打包配置可用 `https_realtime_base` 指定 HTTPS 服务根地址，默认为 JPEG 接收地址同域名下的 `/api/v1/rokid`。
+问答连接成功后，眼镜显示「Qwen 问答已连接」并播放一次开场白。直播期间单指轻触一次开始录音，说完停顿约一秒后自动提交。首次提问时允许麦克风权限。约八秒未检测到说话时会取消本轮并提示重试。App 失去窗口焦点时取消正在进行的问答。屏幕在推流状态下方显示「正在和 Qwen 对话」及当前进度。眼镜通过自家后端接收回复并从镜腿扬声器播放。打包配置可用 `https_realtime_base` 指定 HTTPS 服务根地址，默认为 JPEG 接收地址同域名下的 `/api/v1/rokid`。
 
 服务器部署与模型配置见 [实时后端](../realtime_forglass/README.md)。
