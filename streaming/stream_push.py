@@ -69,11 +69,14 @@ def main():
         parser.error("请先安装带 libx264 的 FFmpeg")
 
     fps = 15
+    # Multipart JPEG carries no timestamps. Stamp decoded frames by arrival
+    # time before making the output frame rate constant.
+    video_filter = f"setpts=(RTCTIME-RTCSTART)/(1000000*TB),fps={fps},pad=ceil(iw/2)*2:ceil(ih/2)*2"
     command = [
         ffmpeg, "-hide_banner", "-nostdin", "-loglevel", "warning",
-        "-rw_timeout", "5000000", "-use_wallclock_as_timestamps", "1",
+        "-rw_timeout", "5000000", "-probesize", "32768", "-analyzeduration", "100000",
         "-f", "mpjpeg", "-i", source, "-map", "0:v:0", "-an",
-        "-vf", f"fps={fps},pad=ceil(iw/2)*2:ceil(ih/2)*2",
+        "-vf", video_filter,
         "-c:v", "libx264", "-pix_fmt", "yuv420p", "-preset", "veryfast",
         "-tune", "zerolatency", "-crf", "21", "-maxrate", "3M", "-bufsize", "3M",
         "-g", str(fps), "-keyint_min", str(fps), "-sc_threshold", "0",

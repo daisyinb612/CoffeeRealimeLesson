@@ -82,23 +82,16 @@
 
 .field private cameraExecutor:Ljava/util/concurrent/ExecutorService;
 
-.field private isStreaming:Z
+.field private volatile isStreaming:Z
 
 .field private final jpegOutputStream:Ljava/io/ByteArrayOutputStream;
 
-.field private mjpegServer:Lkr/pe/eung/livecam/MjpegServer;
+.field private volatile cloudPublisher:Lkr/pe/eung/livecam/CloudPublisher;
 
 .field private final rotationMatrix:Landroid/graphics/Matrix;
 
 
 # direct methods
-.method public static synthetic $r8$lambda$TqraKrkAqtJFzIozJuFaGle0kJ4(Lkr/pe/eung/livecam/MainActivity;Landroid/content/DialogInterface;I)V
-    .locals 0
-
-    invoke-static {p0, p1, p2}, Lkr/pe/eung/livecam/MainActivity;->showNoWifiDialog$lambda$0(Lkr/pe/eung/livecam/MainActivity;Landroid/content/DialogInterface;I)V
-
-    return-void
-.end method
 
 .method public static synthetic $r8$lambda$f5HC1dAdTJYGFBQvJ5bHGmjwFSM(Lcom/google/common/util/concurrent/ListenableFuture;Lkr/pe/eung/livecam/MainActivity;)V
     .locals 0
@@ -108,13 +101,6 @@
     return-void
 .end method
 
-.method public static synthetic $r8$lambda$ih-z9G2sJUkl4gCH3n3_N0eubSY(Lkr/pe/eung/livecam/MainActivity;Landroid/content/DialogInterface;I)V
-    .locals 0
-
-    invoke-static {p0, p1, p2}, Lkr/pe/eung/livecam/MainActivity;->showNoWifiDialog$lambda$1(Lkr/pe/eung/livecam/MainActivity;Landroid/content/DialogInterface;I)V
-
-    return-void
-.end method
 
 .method public static synthetic $r8$lambda$yCyiqt7Ixkf34H-JFVeVExgqaPQ(Lkr/pe/eung/livecam/MainActivity;Landroidx/camera/core/ImageProxy;)V
     .locals 0
@@ -172,43 +158,6 @@
     return-void
 .end method
 
-.method public static final synthetic access$getBinding$p(Lkr/pe/eung/livecam/MainActivity;)Lkr/pe/eung/livecam/databinding/ActivityMainBinding;
-    .locals 0
-
-    .line 31
-    iget-object p0, p0, Lkr/pe/eung/livecam/MainActivity;->binding:Lkr/pe/eung/livecam/databinding/ActivityMainBinding;
-
-    return-object p0
-.end method
-
-.method private final checkWifiAndProceed()V
-    .locals 2
-
-    .line 100
-    sget-object v0, Lkr/pe/eung/livecam/NetworkUtils;->INSTANCE:Lkr/pe/eung/livecam/NetworkUtils;
-
-    move-object v1, p0
-
-    check-cast v1, Landroid/content/Context;
-
-    invoke-virtual {v0, v1}, Lkr/pe/eung/livecam/NetworkUtils;->getWifiIpAddress(Landroid/content/Context;)Ljava/lang/String;
-
-    move-result-object v0
-
-    if-nez v0, :cond_0
-
-    .line 101
-    invoke-direct {p0}, Lkr/pe/eung/livecam/MainActivity;->showNoWifiDialog()V
-
-    goto :goto_0
-
-    .line 103
-    :cond_0
-    invoke-direct {p0}, Lkr/pe/eung/livecam/MainActivity;->startCamera()V
-
-    :goto_0
-    return-void
-.end method
 
 .method private final hasCameraPermission()Z
     .locals 2
@@ -377,102 +326,6 @@
     const/16 v2, 0x64
 
     invoke-static {v0, v1, v2}, Landroidx/core/app/ActivityCompat;->requestPermissions(Landroid/app/Activity;[Ljava/lang/String;I)V
-
-    return-void
-.end method
-
-.method private final showNoWifiDialog()V
-    .locals 3
-
-    .line 108
-    new-instance v0, Landroidx/appcompat/app/AlertDialog$Builder;
-
-    move-object v1, p0
-
-    check-cast v1, Landroid/content/Context;
-
-    invoke-direct {v0, v1}, Landroidx/appcompat/app/AlertDialog$Builder;-><init>(Landroid/content/Context;)V
-
-    .line 109
-    sget v1, Lkr/pe/eung/livecam/R$string;->wifi_required_title:I
-
-    invoke-virtual {v0, v1}, Landroidx/appcompat/app/AlertDialog$Builder;->setTitle(I)Landroidx/appcompat/app/AlertDialog$Builder;
-
-    move-result-object v0
-
-    .line 110
-    sget v1, Lkr/pe/eung/livecam/R$string;->wifi_required_message:I
-
-    invoke-virtual {v0, v1}, Landroidx/appcompat/app/AlertDialog$Builder;->setMessage(I)Landroidx/appcompat/app/AlertDialog$Builder;
-
-    move-result-object v0
-
-    .line 111
-    sget v1, Lkr/pe/eung/livecam/R$string;->wifi_open_settings:I
-
-    new-instance v2, Lkr/pe/eung/livecam/MainActivity$$ExternalSyntheticLambda1;
-
-    invoke-direct {v2, p0}, Lkr/pe/eung/livecam/MainActivity$$ExternalSyntheticLambda1;-><init>(Lkr/pe/eung/livecam/MainActivity;)V
-
-    invoke-virtual {v0, v1, v2}, Landroidx/appcompat/app/AlertDialog$Builder;->setPositiveButton(ILandroid/content/DialogInterface$OnClickListener;)Landroidx/appcompat/app/AlertDialog$Builder;
-
-    move-result-object v0
-
-    .line 114
-    sget v1, Lkr/pe/eung/livecam/R$string;->wifi_skip:I
-
-    new-instance v2, Lkr/pe/eung/livecam/MainActivity$$ExternalSyntheticLambda2;
-
-    invoke-direct {v2, p0}, Lkr/pe/eung/livecam/MainActivity$$ExternalSyntheticLambda2;-><init>(Lkr/pe/eung/livecam/MainActivity;)V
-
-    invoke-virtual {v0, v1, v2}, Landroidx/appcompat/app/AlertDialog$Builder;->setNegativeButton(ILandroid/content/DialogInterface$OnClickListener;)Landroidx/appcompat/app/AlertDialog$Builder;
-
-    move-result-object v0
-
-    const/4 v1, 0x0
-
-    .line 118
-    invoke-virtual {v0, v1}, Landroidx/appcompat/app/AlertDialog$Builder;->setCancelable(Z)Landroidx/appcompat/app/AlertDialog$Builder;
-
-    move-result-object v0
-
-    .line 119
-    invoke-virtual {v0}, Landroidx/appcompat/app/AlertDialog$Builder;->show()Landroidx/appcompat/app/AlertDialog;
-
-    return-void
-.end method
-
-.method private static final showNoWifiDialog$lambda$0(Lkr/pe/eung/livecam/MainActivity;Landroid/content/DialogInterface;I)V
-    .locals 0
-
-    const-string p1, "this$0"
-
-    invoke-static {p0, p1}, Lkotlin/jvm/internal/Intrinsics;->checkNotNullParameter(Ljava/lang/Object;Ljava/lang/String;)V
-
-    .line 112
-    new-instance p1, Landroid/content/Intent;
-
-    const-string p2, "android.settings.WIFI_SETTINGS"
-
-    invoke-direct {p1, p2}, Landroid/content/Intent;-><init>(Ljava/lang/String;)V
-
-    invoke-virtual {p0, p1}, Lkr/pe/eung/livecam/MainActivity;->startActivity(Landroid/content/Intent;)V
-
-    return-void
-.end method
-
-.method private static final showNoWifiDialog$lambda$1(Lkr/pe/eung/livecam/MainActivity;Landroid/content/DialogInterface;I)V
-    .locals 0
-
-    const-string p2, "this$0"
-
-    invoke-static {p0, p2}, Lkotlin/jvm/internal/Intrinsics;->checkNotNullParameter(Ljava/lang/Object;Ljava/lang/String;)V
-
-    .line 115
-    invoke-interface {p1}, Landroid/content/DialogInterface;->dismiss()V
-
-    .line 116
-    invoke-direct {p0}, Lkr/pe/eung/livecam/MainActivity;->startCamera()V
 
     return-void
 .end method
@@ -697,354 +550,105 @@
 .end method
 
 .method private static final startCamera$lambda$4$lambda$3(Lkr/pe/eung/livecam/MainActivity;Landroidx/camera/core/ImageProxy;)V
-    .locals 1
+    .locals 2
 
-    const-string v0, "this$0"
+    :try_start
+    iget-object v0, p0, Lkr/pe/eung/livecam/MainActivity;->cloudPublisher:Lkr/pe/eung/livecam/CloudPublisher;
+    if-eqz v0, :try_end
 
-    invoke-static {p0, v0}, Lkotlin/jvm/internal/Intrinsics;->checkNotNullParameter(Ljava/lang/Object;Ljava/lang/String;)V
+    invoke-virtual {v0}, Lkr/pe/eung/livecam/CloudPublisher;->wantsFrame()Z
+    move-result v1
+    if-eqz v1, :try_end
 
-    const-string v0, "imageProxy"
-
-    invoke-static {p1, v0}, Lkotlin/jvm/internal/Intrinsics;->checkNotNullParameter(Ljava/lang/Object;Ljava/lang/String;)V
-
-    .line 146
-    iget-boolean v0, p0, Lkr/pe/eung/livecam/MainActivity;->isStreaming:Z
-
-    if-eqz v0, :cond_0
-
-    .line 147
     invoke-direct {p0, p1}, Lkr/pe/eung/livecam/MainActivity;->processImageProxy(Landroidx/camera/core/ImageProxy;)[B
+    move-result-object v1
 
-    move-result-object v0
+    invoke-virtual {v0, v1}, Lkr/pe/eung/livecam/CloudPublisher;->offer([B)V
+    :try_end
+    .catchall {:try_start .. :try_end} :close_frame
 
-    .line 148
-    iget-object p0, p0, Lkr/pe/eung/livecam/MainActivity;->mjpegServer:Lkr/pe/eung/livecam/MjpegServer;
-
-    if-eqz p0, :cond_0
-
-    invoke-virtual {p0, v0}, Lkr/pe/eung/livecam/MjpegServer;->pushFrame([B)V
-
-    .line 150
-    :cond_0
     invoke-interface {p1}, Landroidx/camera/core/ImageProxy;->close()V
-
     return-void
+
+    :close_frame
+    move-exception v0
+    invoke-interface {p1}, Landroidx/camera/core/ImageProxy;->close()V
+    throw v0
 .end method
 
 .method private final startStreaming()V
-    .locals 3
+    .locals 2
 
-    .line 190
-    sget-object v0, Lkr/pe/eung/livecam/NetworkUtils;->INSTANCE:Lkr/pe/eung/livecam/NetworkUtils;
+    invoke-direct {p0}, Lkr/pe/eung/livecam/MainActivity;->hasCameraPermission()Z
+    move-result v0
+    if-nez v0, :start_publisher
 
-    move-object v1, p0
-
-    check-cast v1, Landroid/content/Context;
-
-    invoke-virtual {v0, v1}, Lkr/pe/eung/livecam/NetworkUtils;->getWifiIpAddress(Landroid/content/Context;)Ljava/lang/String;
-
-    move-result-object v0
-
-    if-nez v0, :cond_0
-
+    invoke-direct {p0}, Lkr/pe/eung/livecam/MainActivity;->requestCameraPermission()V
     return-void
 
-    .line 191
-    :cond_0
-    new-instance v0, Lkr/pe/eung/livecam/MjpegServer;
+    :start_publisher
+    iget-object v1, p0, Lkr/pe/eung/livecam/MainActivity;->binding:Lkr/pe/eung/livecam/databinding/ActivityMainBinding;
+    iget-object v1, v1, Lkr/pe/eung/livecam/databinding/ActivityMainBinding;->tvHint:Landroid/widget/TextView;
+    new-instance v0, Lkr/pe/eung/livecam/CloudPublisher;
+    invoke-direct {v0, p0, v1}, Lkr/pe/eung/livecam/CloudPublisher;-><init>(Landroid/app/Activity;Landroid/widget/TextView;)V
+    iput-object v0, p0, Lkr/pe/eung/livecam/MainActivity;->cloudPublisher:Lkr/pe/eung/livecam/CloudPublisher;
 
-    new-instance v1, Lkr/pe/eung/livecam/MainActivity$startStreaming$1;
-
-    invoke-direct {v1, p0}, Lkr/pe/eung/livecam/MainActivity$startStreaming$1;-><init>(Lkr/pe/eung/livecam/MainActivity;)V
-
-    check-cast v1, Lkotlin/jvm/functions/Function1;
-
-    const/16 v2, 0x1f90
-
-    invoke-direct {v0, v2, v1}, Lkr/pe/eung/livecam/MjpegServer;-><init>(ILkotlin/jvm/functions/Function1;)V
-
-    iput-object v0, p0, Lkr/pe/eung/livecam/MainActivity;->mjpegServer:Lkr/pe/eung/livecam/MjpegServer;
-
-    .line 195
-    :try_start_0
-    invoke-virtual {v0}, Lkr/pe/eung/livecam/MjpegServer;->start()V
-
-    const/4 v0, 0x1
-
-    .line 196
-    iput-boolean v0, p0, Lkr/pe/eung/livecam/MainActivity;->isStreaming:Z
-
-    .line 197
+    const/4 v1, 0x1
+    iput-boolean v1, p0, Lkr/pe/eung/livecam/MainActivity;->isStreaming:Z
     invoke-direct {p0}, Lkr/pe/eung/livecam/MainActivity;->updateUi()V
-    :try_end_0
-    .catch Ljava/lang/Exception; {:try_start_0 .. :try_end_0} :catch_0
-
-    goto :goto_0
-
-    :catch_0
-    move-exception v0
-
-    .line 199
-    const-string v1, "Server start failed"
-
-    check-cast v0, Ljava/lang/Throwable;
-
-    const-string v2, "EKLiveCam"
-
-    invoke-static {v2, v1, v0}, Landroid/util/Log;->e(Ljava/lang/String;Ljava/lang/String;Ljava/lang/Throwable;)I
-
-    :goto_0
+    invoke-virtual {v0}, Lkr/pe/eung/livecam/CloudPublisher;->start()V
     return-void
 .end method
 
 .method private final stopStreaming()V
-    .locals 1
+    .locals 2
 
-    .line 204
-    iget-object v0, p0, Lkr/pe/eung/livecam/MainActivity;->mjpegServer:Lkr/pe/eung/livecam/MjpegServer;
+    iget-object v0, p0, Lkr/pe/eung/livecam/MainActivity;->cloudPublisher:Lkr/pe/eung/livecam/CloudPublisher;
+    const/4 v1, 0x0
+    iput-object v1, p0, Lkr/pe/eung/livecam/MainActivity;->cloudPublisher:Lkr/pe/eung/livecam/CloudPublisher;
+    iput-boolean v1, p0, Lkr/pe/eung/livecam/MainActivity;->isStreaming:Z
+    if-eqz v0, :update
 
-    if-eqz v0, :cond_0
+    invoke-virtual {v0}, Lkr/pe/eung/livecam/CloudPublisher;->stop()V
 
-    invoke-virtual {v0}, Lkr/pe/eung/livecam/MjpegServer;->stop()V
-
-    :cond_0
-    const/4 v0, 0x0
-
-    .line 205
-    iput-object v0, p0, Lkr/pe/eung/livecam/MainActivity;->mjpegServer:Lkr/pe/eung/livecam/MjpegServer;
-
-    const/4 v0, 0x0
-
-    .line 206
-    iput-boolean v0, p0, Lkr/pe/eung/livecam/MainActivity;->isStreaming:Z
-
-    .line 207
+    :update
     invoke-direct {p0}, Lkr/pe/eung/livecam/MainActivity;->updateUi()V
-
     return-void
 .end method
 
 .method private final updateUi()V
-    .locals 7
+    .locals 5
 
     iget-object v0, p0, Lkr/pe/eung/livecam/MainActivity;->binding:Lkr/pe/eung/livecam/databinding/ActivityMainBinding;
     iget-boolean v1, p0, Lkr/pe/eung/livecam/MainActivity;->isStreaming:Z
     const/4 v2, 0x0
     if-eqz v1, :apply_hud
     const/16 v2, 0x8
+
     :apply_hud
     iget-object v3, v0, Lkr/pe/eung/livecam/databinding/ActivityMainBinding;->headerLayout:Landroid/widget/LinearLayout;
     invoke-virtual {v3, v2}, Landroid/view/View;->setVisibility(I)V
     iget-object v3, v0, Lkr/pe/eung/livecam/databinding/ActivityMainBinding;->statusOverlay:Landroid/widget/LinearLayout;
     invoke-virtual {v3, v2}, Landroid/view/View;->setVisibility(I)V
     iget-object v3, v0, Lkr/pe/eung/livecam/databinding/ActivityMainBinding;->previewCard:Lcom/google/android/material/card/MaterialCardView;
-    # Keep the CameraX preview surface attached while hiding the local HUD.
+    # Keep the camera surface attached while streaming.
     const/high16 v4, 0x3f800000
     if-eqz v1, :set_preview_alpha
     const/4 v4, 0x0
+
     :set_preview_alpha
     invoke-virtual {v3, v4}, Landroid/view/View;->setAlpha(F)V
-    iget-object v3, v0, Lkr/pe/eung/livecam/databinding/ActivityMainBinding;->tvHint:Landroid/widget/TextView;
-    if-eqz v1, :standby_hud
-    const-string v4, "streaming"
-    invoke-virtual {v3, v4}, Landroid/widget/TextView;->setText(Ljava/lang/CharSequence;)V
-    return-void
+    if-nez v1, :done
 
-    :standby_hud
+    iget-object v3, v0, Lkr/pe/eung/livecam/databinding/ActivityMainBinding;->tvHint:Landroid/widget/TextView;
     sget v4, Lkr/pe/eung/livecam/R$string;->hint_toggle:I
     invoke-virtual {v3, v4}, Landroid/widget/TextView;->setText(I)V
-
-    .line 211
-    sget-object v0, Lkr/pe/eung/livecam/NetworkUtils;->INSTANCE:Lkr/pe/eung/livecam/NetworkUtils;
-
-    move-object v1, p0
-
-    check-cast v1, Landroid/content/Context;
-
-    invoke-virtual {v0, v1}, Lkr/pe/eung/livecam/NetworkUtils;->getWifiIpAddress(Landroid/content/Context;)Ljava/lang/String;
-
-    move-result-object v0
-
-    .line 212
-    iget-object v1, p0, Lkr/pe/eung/livecam/MainActivity;->binding:Lkr/pe/eung/livecam/databinding/ActivityMainBinding;
-
-    const/4 v2, 0x0
-
-    const-string v3, "binding"
-
-    if-nez v1, :cond_0
-
-    invoke-static {v3}, Lkotlin/jvm/internal/Intrinsics;->throwUninitializedPropertyAccessException(Ljava/lang/String;)V
-
-    move-object v1, v2
-
-    :cond_0
-    iget-object v1, v1, Lkr/pe/eung/livecam/databinding/ActivityMainBinding;->liveBadge:Landroid/widget/LinearLayout;
-
-    iget-boolean v4, p0, Lkr/pe/eung/livecam/MainActivity;->isStreaming:Z
-
-    const/4 v5, 0x0
-
-    const/16 v6, 0x8
-
-    if-eqz v4, :cond_1
-
-    move v4, v5
-
-    goto :goto_0
-
-    :cond_1
-    move v4, v6
-
-    :goto_0
-    invoke-virtual {v1, v4}, Landroid/widget/LinearLayout;->setVisibility(I)V
-
-    .line 213
-    iget-object v1, p0, Lkr/pe/eung/livecam/MainActivity;->binding:Lkr/pe/eung/livecam/databinding/ActivityMainBinding;
-
-    if-nez v1, :cond_2
-
-    invoke-static {v3}, Lkotlin/jvm/internal/Intrinsics;->throwUninitializedPropertyAccessException(Ljava/lang/String;)V
-
-    move-object v1, v2
-
-    :cond_2
-    iget-object v1, v1, Lkr/pe/eung/livecam/databinding/ActivityMainBinding;->tvUrl:Landroid/widget/TextView;
-
-    iget-boolean v4, p0, Lkr/pe/eung/livecam/MainActivity;->isStreaming:Z
-
-    if-eqz v4, :cond_3
-
-    if-eqz v0, :cond_3
-
-    move v4, v5
-
-    goto :goto_1
-
-    :cond_3
-    move v4, v6
-
-    :goto_1
-    invoke-virtual {v1, v4}, Landroid/widget/TextView;->setVisibility(I)V
-
-    .line 214
-    iget-object v1, p0, Lkr/pe/eung/livecam/MainActivity;->binding:Lkr/pe/eung/livecam/databinding/ActivityMainBinding;
-
-    if-nez v1, :cond_4
-
-    invoke-static {v3}, Lkotlin/jvm/internal/Intrinsics;->throwUninitializedPropertyAccessException(Ljava/lang/String;)V
-
-    move-object v1, v2
-
-    :cond_4
-    iget-object v1, v1, Lkr/pe/eung/livecam/databinding/ActivityMainBinding;->tvViewers:Landroid/widget/TextView;
-
-    iget-boolean v4, p0, Lkr/pe/eung/livecam/MainActivity;->isStreaming:Z
-
-    if-eqz v4, :cond_5
-
-    goto :goto_2
-
-    :cond_5
-    move v5, v6
-
-    :goto_2
-    invoke-virtual {v1, v5}, Landroid/widget/TextView;->setVisibility(I)V
-
-    .line 216
-    iget-object v1, p0, Lkr/pe/eung/livecam/MainActivity;->binding:Lkr/pe/eung/livecam/databinding/ActivityMainBinding;
-
-    if-nez v1, :cond_6
-
-    invoke-static {v3}, Lkotlin/jvm/internal/Intrinsics;->throwUninitializedPropertyAccessException(Ljava/lang/String;)V
-
-    move-object v1, v2
-
-    :cond_6
-    iget-object v1, v1, Lkr/pe/eung/livecam/databinding/ActivityMainBinding;->tvStatus:Landroid/widget/TextView;
-
-    .line 217
-    iget-boolean v4, p0, Lkr/pe/eung/livecam/MainActivity;->isStreaming:Z
-
-    if-eqz v4, :cond_7
-
-    sget v4, Lkr/pe/eung/livecam/R$string;->status_streaming:I
-
-    invoke-virtual {p0, v4}, Lkr/pe/eung/livecam/MainActivity;->getString(I)Ljava/lang/String;
-
+    iget-object v3, v0, Lkr/pe/eung/livecam/databinding/ActivityMainBinding;->tvStatus:Landroid/widget/TextView;
+    invoke-static {}, Lkr/pe/eung/livecam/CloudPublisher;->standbyText()Ljava/lang/String;
     move-result-object v4
+    invoke-virtual {v3, v4}, Landroid/widget/TextView;->setText(Ljava/lang/CharSequence;)V
 
-    check-cast v4, Ljava/lang/CharSequence;
-
-    goto :goto_3
-
-    :cond_7
-    if-eqz v0, :cond_8
-
-    .line 218
-    sget v4, Lkr/pe/eung/livecam/R$string;->status_standby:I
-
-    invoke-virtual {p0, v4}, Lkr/pe/eung/livecam/MainActivity;->getString(I)Ljava/lang/String;
-
-    move-result-object v4
-
-    check-cast v4, Ljava/lang/CharSequence;
-
-    goto :goto_3
-
-    .line 219
-    :cond_8
-    sget v4, Lkr/pe/eung/livecam/R$string;->status_no_network:I
-
-    invoke-virtual {p0, v4}, Lkr/pe/eung/livecam/MainActivity;->getString(I)Ljava/lang/String;
-
-    move-result-object v4
-
-    check-cast v4, Ljava/lang/CharSequence;
-
-    .line 216
-    :goto_3
-    invoke-virtual {v1, v4}, Landroid/widget/TextView;->setText(Ljava/lang/CharSequence;)V
-
-    .line 221
-    iget-object v1, p0, Lkr/pe/eung/livecam/MainActivity;->binding:Lkr/pe/eung/livecam/databinding/ActivityMainBinding;
-
-    if-nez v1, :cond_9
-
-    invoke-static {v3}, Lkotlin/jvm/internal/Intrinsics;->throwUninitializedPropertyAccessException(Ljava/lang/String;)V
-
-    goto :goto_4
-
-    :cond_9
-    move-object v2, v1
-
-    :goto_4
-    iget-object v1, v2, Lkr/pe/eung/livecam/databinding/ActivityMainBinding;->tvUrl:Landroid/widget/TextView;
-
-    new-instance v2, Ljava/lang/StringBuilder;
-
-    const-string v3, "http://"
-
-    invoke-direct {v2, v3}, Ljava/lang/StringBuilder;-><init>(Ljava/lang/String;)V
-
-    invoke-virtual {v2, v0}, Ljava/lang/StringBuilder;->append(Ljava/lang/String;)Ljava/lang/StringBuilder;
-
-    move-result-object v0
-
-    const-string v2, ":8080"
-
-    invoke-virtual {v0, v2}, Ljava/lang/StringBuilder;->append(Ljava/lang/String;)Ljava/lang/StringBuilder;
-
-    move-result-object v0
-
-    invoke-virtual {v0}, Ljava/lang/StringBuilder;->toString()Ljava/lang/String;
-
-    move-result-object v0
-
-    check-cast v0, Ljava/lang/CharSequence;
-
-    invoke-virtual {v1, v0}, Landroid/widget/TextView;->setText(Ljava/lang/CharSequence;)V
-
+    :done
     return-void
 .end method
 
@@ -1062,6 +666,28 @@
 
     move-result v0
 
+    const/16 v1, 0x53
+
+    if-ne v0, v1, :check_stream_key
+
+    iget-object v0, p0, Lkr/pe/eung/livecam/MainActivity;->cloudPublisher:Lkr/pe/eung/livecam/CloudPublisher;
+
+    if-eqz v0, :cond_1
+
+    invoke-virtual {p1}, Landroid/view/KeyEvent;->getAction()I
+
+    move-result v1
+
+    const/4 p1, 0x1
+
+    if-ne v1, p1, :return_question_key
+
+    invoke-virtual {v0}, Lkr/pe/eung/livecam/CloudPublisher;->toggleQuestion()V
+
+    :return_question_key
+    return p1
+
+    :check_stream_key
     const/16 v1, 0x42
 
     if-ne v0, v1, :cond_1
@@ -1168,7 +794,7 @@
     if-eqz p1, :cond_1
 
     .line 60
-    invoke-direct {p0}, Lkr/pe/eung/livecam/MainActivity;->checkWifiAndProceed()V
+    invoke-direct {p0}, Lkr/pe/eung/livecam/MainActivity;->startCamera()V
 
     goto :goto_0
 
@@ -1180,6 +806,31 @@
     :goto_0
     invoke-direct {p0}, Lkr/pe/eung/livecam/MainActivity;->updateUi()V
 
+    return-void
+.end method
+
+.method public onRequestPermissionsResult(I[Ljava/lang/String;[I)V
+    .locals 1
+
+    invoke-super {p0, p1, p2, p3}, Landroidx/appcompat/app/AppCompatActivity;->onRequestPermissionsResult(I[Ljava/lang/String;[I)V
+    const/16 v0, 0x64
+    if-ne p1, v0, :done
+
+    invoke-direct {p0}, Lkr/pe/eung/livecam/MainActivity;->hasCameraPermission()Z
+    move-result v0
+    if-eqz v0, :done
+
+    invoke-direct {p0}, Lkr/pe/eung/livecam/MainActivity;->startCamera()V
+
+    :done
+    return-void
+.end method
+
+.method protected onStop()V
+    .locals 0
+
+    invoke-super {p0}, Landroidx/appcompat/app/AppCompatActivity;->onStop()V
+    invoke-direct {p0}, Lkr/pe/eung/livecam/MainActivity;->stopStreaming()V
     return-void
 .end method
 

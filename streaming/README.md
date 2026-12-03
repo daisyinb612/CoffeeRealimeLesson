@@ -7,7 +7,11 @@
 | 0321 | `rtmp://SRS_HOST:1935/live/rokid-0321` | `http://SRS_HOST:18080/live/rokid-0321.flv` | `http://SRS_HOST:18080/live/rokid-0321.m3u8` |
 | 0935 | `rtmp://SRS_HOST:1935/live/rokid-0935` | `http://SRS_HOST:18080/live/rokid-0935.flv` | `http://SRS_HOST:18080/live/rokid-0935.m3u8` |
 
-当前 Coffee LiveCam APK 在眼镜上提供局域网 MJPEG 地址。开启传输后，把 App 显示的地址填到转播电脑上。转播电脑拉取这一路画面，由 FFmpeg 编成 H.264 并向 SRS 发布。眼镜换 IP 时只更新采集地址，评分脚本和网页继续使用上表的地址。
+## 眼镜主动推流
+
+Coffee LiveCam 1.0.0-dev.5 在眼镜上通过 HTTPS 发布 JPEG 帧。服务器上的 `push_ingest.py` 将收到的帧提供给本机 `stream_push.py`，由 FFmpeg 转成 H.264 并发布到 SRS。眼镜换网或换 IP 后，仍使用按编号分配的同一条直播。
+
+在服务器上为 `0321` 和 `0935` 分别生成发布令牌。打包和服务器使用同一份私有 JSON，包含 `https_ingest_base`（HTTPS 域名下代理到 `/ingest` 的路径）和 `tokens`（设备编号到令牌的映射）。使用 `python3 push_ingest.py --config /path/to/publish.json` 启动接收器。HTTPS 代理只转发 `/ingest/0321` 和 `/ingest/0935` 到接收器的回环端口 `18122`。给两路转播配置的采集地址分别是 `http://127.0.0.1:18122/source/0321` 和 `http://127.0.0.1:18122/source/0935`。
 
 ## 启动 SRS
 
@@ -27,7 +31,7 @@ docker compose up -d
 cp streams.example.json streams.json
 ```
 
-将两副眼镜显示的 `http://眼镜IP:8080/` 分别填到 `streams.json` 的 `sources` 对应编号。SRS 在另一台机器时，也更新 `rtmp_base_url` 中的主机名。两个终端各启动一路，方便单独重连和查看日志。
+将服务器接收器的 `/source/` 地址填到 `streams.json` 的 `sources` 对应编号。旧版局域网 MJPEG APK 可以继续用眼镜显示的 `http://眼镜IP:8080/` 作为采集地址。SRS 在另一台机器时，也更新 `rtmp_base_url` 中的主机名。两个终端各启动一路，方便单独重连和查看日志。
 
 ```sh
 python3 stream_push.py 0321
@@ -51,4 +55,4 @@ for device in 0321 0935; do
 done
 ```
 
-等 SRS 生成 HLS 片段后，在网页选择对应编号。要让评分页直接使用两个 SRS 直播地址，在 `frontend/.env.local` 中设置 `VITE_SRS_BASE_URL=http://127.0.0.1:18080`。如果网页通过同源代理转发 `/live/`，设置 `VITE_SRS_BASE_URL=/`。修改后重启 Vite 或重新构建网页。评分脚本使用对应的 HTTP-FLV 地址。
+等 SRS 生成 HLS 片段后，在网页选择对应编号并点击开始直播。网页默认使用其部署路径下的 `live/`，由同源代理转发到 SRS。本地调试可在 `frontend/.env.local` 中设置 `VITE_SRS_BASE_URL=http://127.0.0.1:18080`，让浏览器直连 SRS。修改后重启 Vite 或重新构建网页。评分脚本使用对应的 HTTP-FLV 地址。

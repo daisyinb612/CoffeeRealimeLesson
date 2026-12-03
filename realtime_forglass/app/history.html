@@ -1,0 +1,230 @@
+<!doctype html>
+<html lang="zh-CN">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Rokid 会话记录</title>
+<style>
+  * { box-sizing: border-box; }
+  body { margin: 0 auto; max-width: 65rem; padding: 2rem 1rem; color: #191e25; background: #f5f7f8; font: 1rem/1.6 system-ui, sans-serif; }
+  h1 { line-height: 1.2; }
+  section, details { background: white; border: 1px solid #dce1e5; border-radius: .65rem; padding: 1rem; margin: 1rem 0; }
+  form, .row { display: flex; align-items: end; gap: .65rem; flex-wrap: wrap; }
+  label { display: grid; gap: .2rem; }
+  button, input, select, textarea { font: inherit; color: inherit; border: 1px solid #b9c3cb; border-radius: .3rem; padding: .38rem .6rem; max-width: 100%; }
+  button { background: #e7edf3; cursor: pointer; }
+  button:hover { background: #d9e5ed; }
+  video { display: block; width: min(100%, 38rem); background: #222; margin: .65rem 0; }
+  p { overflow-wrap: anywhere; }
+  ol { padding-left: 1.5rem; }
+  .wide { width: 100%; }
+  #status { min-height: 1.5em; }
+</style>
+<h1>Rokid 会话记录</h1>
+<form id="login">
+  <label>管理令牌<input id="token" type="password" autocomplete="off" required></label>
+  <label>设备<select id="device"><option>0321</option><option>0935</option></select></label>
+  <label>日期（UTC）<input id="day" type="date"></label>
+  <button>查询</button>
+</form>
+<p id="status" role="status"></p>
+<section aria-labelledby="sessions-title">
+  <h2 id="sessions-title">场次</h2>
+  <ol id="sessions"></ol>
+  <button id="more" type="button" hidden>更多场次</button>
+</section>
+<section id="record" hidden>
+  <h2>聊天历史</h2>
+  <ol id="chat"></ol>
+  <h2>视频历史</h2>
+  <p id="record-status"></p>
+  <div id="parts" class="row"></div>
+  <video id="video" controls playsinline hidden></video>
+</section>
+<details id="settings" hidden>
+  <summary>参数设置与启用历史</summary>
+  <p id="active"></p>
+  <form id="create">
+    <label>模型<select id="model" required></select></label>
+    <label>音色<input id="voice" maxlength="100" placeholder="模型默认音色"></label>
+    <label>抽帧间隔（毫秒）<input id="interval" type="number" min="1000" max="5000" value="1000" required></label>
+    <label>画面有效期（毫秒）<input id="age" type="number" min="500" max="10000" value="2000" required></label>
+    <label class="wide">系统提示词<textarea id="prompt" rows="3" maxlength="12000" required></textarea></label>
+    <button>保存新版本</button>
+  </form>
+  <form id="activate">
+    <label>参数版本<select id="versions" required></select></label>
+    <button>为所选设备启用</button>
+  </form>
+  <ol id="activations"></ol>
+</details>
+<script type="module">
+  const $ = id => document.getElementById(id);
+  const base = '/api/v1/rokid';
+  const names = {active: '直播中', ended: '已结束', recording: '录制中', ready: '可回看',
+    partial: '部分可回看', failed: '失败', disabled: '录制关闭', completed: '已完成', cancelled: '已取消'};
+  const showTime = value => new Date(value).toLocaleString('zh-CN', {hour12: false});
+  let token = '';
+  let currentSession = '';
+  let generation = 0;
+  let pageOffset = 0;
+
+  async function request(path, options = {}) {
+    const response = await fetch(base + path, {
+      ...options,
+      headers: {Authorization: 'Bearer ' + token, ...options.headers},
+    });
+    if (!response.ok) {
+      const data = await response.json().catch(() => ({}));
+      throw new Error(typeof data.detail === 'string' ? data.detail : '请求失败（' + response.status + '）');
+    }
+    return response.json();
+  }
+
+  function post(path, body) {
+    return request(path, {method: 'POST', body: JSON.stringify(body), headers: {'Content-Type': 'application/json'}});
+  }
+
+  function element(tag, text) {
+    const node = document.createElement(tag);
+    node.textContent = text;
+    return node;
+  }
+
+  function button(text, execute) {
+    const node = element('button', text);
+    node.type = 'button';
+    node.onclick = () => action(execute);
+    return node;
+  }
+
+  async function action(execute) {
+    $('status').textContent = '';
+    try { await execute(); }
+    catch (error) { $('status').textContent = error.message; }
+  }
+
+  async function fromSession(id) {
+    currentSession = id;
+    ++generation;
+    $('video').removeAttribute('src');
+    $('video').load();
+    $('video').hidden = true;
+    $('chat').replaceChildren();
+    $('parts').replaceChildren();
+    const path = '/sessions/' + id;
+    const [turns, recording] = await Promise.all([request(path + '/chat'), request(path + '/recording')]);
+    if (currentSession !== id) return;
+    $('record').hidden = false;
+    $('record-status').textContent = names[recording.status] ?? recording.status;
+    for (const [index, part] of recording.parts.entries()) {
+      $('parts').append(button(`片段 ${index + 1} · ${showTime(part.started_at)}`, () => play(part, 0)));
+    }
+    if (!turns.length) $('chat').append(element('li', '本场暂无聊天记录'));
+    for (const turn of turns) {
+      const row = element('li', '');
+      row.append(
+        element('p', `${showTime(turn.started_at)} · ${names[turn.status] ?? turn.status}`),
+        element('p', '提问 · ' + (turn.question ?? '未转写')),
+        element('p', '回复 · ' + (turn.answer ?? '无转写')),
+      );
+      const details = element('details', '');
+      details.append(element('summary', '本轮参数 · ' + turn.version_id));
+      details.append(element('p', '模型 · ' + turn.parameters.model));
+      details.append(element('p', '音色 · ' + (turn.parameters.voice ?? '模型默认音色')));
+      details.append(element('p', '提示词 · ' + turn.parameters.prompt));
+      details.append(element('p', `抽帧间隔 ${turn.parameters.frame_interval_ms} ms · 画面有效期 ${turn.parameters.max_frame_age_ms} ms`));
+      if (turn.first_audio_ms != null) details.append(element('p', '后端首音 · ' + turn.first_audio_ms + ' ms'));
+      row.append(details);
+      const part = recording.parts.find(item => item.part_id === turn.video_position?.part_id);
+      if (part) row.append(button('跳到录像', () => play(part, turn.video_position.offset_ms)));
+      $('chat').append(row);
+    }
+  }
+
+  async function play(part, offset) {
+    const expected = ++generation;
+    const data = await request(part.playback_path.slice(base.length) + '/access');
+    if (expected !== generation) return;
+    const video = $('video');
+    video.hidden = false;
+    video.onloadedmetadata = () => { video.currentTime = offset / 1000; };
+    video.src = data.url;
+  }
+
+  async function parameters(device) {
+    const [models, versions, current] = await Promise.all([
+      request('/models'), request('/parameter-versions'), request('/devices/' + device + '/parameter-activations'),
+    ]);
+    if ($('device').value !== device) return;
+    $('model').replaceChildren(...models.map(model => new Option(model.id + (model.configured ? '' : '（缺少凭据）'), model.id)));
+    $('versions').replaceChildren(...versions.map(version => new Option(
+      `${version.parameters.model} · ${showTime(version.created_at)}`, version.version_id,
+    )));
+    const active = current.active;
+    $('active').textContent = `设备 ${device} 当前使用 ${active.parameters.model}`;
+    $('model').value = active.parameters.model;
+    $('prompt').value = active.parameters.prompt;
+    $('voice').value = active.parameters.voice ?? '';
+    $('interval').value = active.parameters.frame_interval_ms;
+    $('age').value = active.parameters.max_frame_age_ms;
+    $('versions').value = active.version_id;
+    $('activations').replaceChildren(...current.history.map(item => element('li',
+      `${showTime(item.activated_at)} · ${item.actor} · ${item.version_id}`,
+    )));
+    $('settings').hidden = false;
+  }
+
+  async function sessions(append) {
+    const device = $('device').value;
+    const query = new URLSearchParams({device_id: device, offset: append ? pageOffset : 0});
+    if ($('day').value) query.set('day', $('day').value);
+    const rows = await request('/sessions?' + query);
+    if (!append) {
+      $('sessions').replaceChildren();
+      currentSession = '';
+      ++generation;
+      $('video').removeAttribute('src');
+      $('video').load();
+      $('record').hidden = true;
+      pageOffset = 0;
+    }
+    if (!rows.length && !append) $('sessions').append(element('li', '没有匹配场次'));
+    for (const item of rows) {
+      const row = element('li', '');
+      row.append(button(`${showTime(item.started_at)} · ${names[item.status] ?? item.status}`,
+        () => fromSession(item.session_id)));
+      $('sessions').append(row);
+    }
+    pageOffset += rows.length;
+    $('more').hidden = rows.length < 50;
+    if (!append) await parameters(device);
+  }
+
+  $('login').onsubmit = event => {
+    event.preventDefault();
+    token = $('token').value;
+    action(() => sessions(false));
+  };
+  $('more').onclick = () => action(() => sessions(true));
+  $('create').onsubmit = event => {
+    event.preventDefault();
+    action(async () => {
+      const device = $('device').value;
+      const version = await post('/parameter-versions', {model: $('model').value, prompt: $('prompt').value,
+        voice: $('voice').value || null, frame_interval_ms: Number($('interval').value), max_frame_age_ms: Number($('age').value)});
+      await parameters(device);
+      $('versions').value = version.version_id;
+      $('status').textContent = '参数版本已保存';
+    });
+  };
+  $('activate').onsubmit = event => {
+    event.preventDefault();
+    action(async () => {
+      const device = $('device').value;
+      await post('/devices/' + device + '/parameter-activations', {version_id: $('versions').value});
+      await parameters(device);
+      $('status').textContent = '参数已启用，从下一轮问答生效';
+    });
+  };
+</script>
+</html>

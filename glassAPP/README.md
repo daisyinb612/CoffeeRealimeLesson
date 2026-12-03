@@ -2,26 +2,34 @@
 
 这是基于 EKLiveCam 1.0.0 的 Rokid Glasses 端 APK 二次开发目录。开发版应用 ID 为 `com.coffeerealtime.livecam`。原件保存在 `original/EKLiveCam_v1.0.0.apk`，SHA-256 为 `eb79de7276098ea0cb9623c65982f2a5729c53de2cee89e7a214a5eb13f9e026`。
 
+眼镜版通过 HTTPS 向服务器主动发送摄像头画面。安装对应编号的 APK 并联网，进入应用后轻触眼镜开始或停止推流。服务器在固定的 `rokid-0321` 和 `rokid-0935` 地址分发直播。
+
 ## 开发和打包
 
-`decoded/` 是 Apktool 解出的资源、Manifest 和 Smali 字节码工程。应用代码保留了原作者的类名，可在 `decoded/smali_classes2/kr/pe/eung/livecam/` 修改相机采集和 MJPEG 服务逻辑。修改界面文案时编辑 `decoded/res/` 中的字符串。原始 Kotlin 和 Gradle 工程未随 APK 提供。
+`decoded/` 是 Apktool 解出的资源、Manifest 和 Smali 字节码工程。相机采集和眼镜按键由 `decoded/smali_classes2/kr/pe/eung/livecam/MainActivity.smali` 处理，HTTPS 上传在 `src/kr/pe/eung/livecam/CloudPublisher.java` 中实现。
 
-在本机终端运行：
+准备 Java、Apktool 3.0.3、Android Build Tools 34 和 Android 的 `android.jar`。默认工具目录是 `.tools/android-14`。请安装 Android SDK Platform 31，或用 `ANDROID_JAR` 指定 API 31 或更新的 `android.jar`。可用 `ANDROID_BUILD_TOOLS` 指定工具路径。首次构建会下载 OkHttp 和 Okio，可通过 `COFFEE_MAVEN_BASE` 使用 Maven 镜像。
 
 ```sh
-cd /Users/daisy/Desktop/github/CoffeeRealtime/glassAPP
-./build.sh
+./build.sh 0321 /path/to/publish.json
+./build.sh 0935 /path/to/publish.json
 ```
 
-输出在 `build/CoffeeLiveCam-dev.apk`。构建工具安装于本目录的 `.tools/`。脚本使用 Java、Apktool、Android Build Tools 和本地开发签名。请保管 `.signing/`，后续覆盖安装同一应用需要沿用该签名。
+输出为 `build/CoffeeLiveCam-0321.apk` 和 `build/CoffeeLiveCam-0935.apk`。打包所用的 `publish.json` 与服务器使用同一份配置。请保管配置、APK 和 `.signing/` 下的开发签名，后续覆盖安装同一应用要沿用该签名。
 
 ## 安装和试流
 
-在眼镜上开启 USB 调试，连接 Mac 并在眼镜上允许调试。进入本目录后，先用 `adb devices -l` 核对目标；只有一台已授权设备时运行：
+开启眼镜 USB 调试后，用 `adb devices -l` 核对目标并安装对应 APK。以下以 `0321` 为例。
 
 ```sh
-adb install -r build/CoffeeLiveCam-dev.apk
-adb shell am start -n com.coffeerealtime.livecam/kr.pe.eung.livecam.MainActivity
+adb -s SERIAL install -r build/CoffeeLiveCam-0321.apk
+adb -s SERIAL shell am start -n com.coffeerealtime.livecam/kr.pe.eung.livecam.MainActivity
 ```
 
-首次使用时授予相机权限，让眼镜和拉流电脑接入可互访的 Wi-Fi。停止原版推流后启动开发版，以免同时占用摄像头和 8080 端口。按眼镜上显示的地址访问画面。这个版本提供局域网 MJPEG 视频，供同网段设备拉流；如需评分网页播放 HLS，需要由转发端转换。实机验收应检查画面方向、能否看清电子秤读数，以及持续取流是否稳定。
+首次使用时授予相机权限。眼镜连上可访问接收服务的网络后，进入应用，轻触开始，等界面显示对应编号和“正在推流”。在评分网页选择对应编号即可观看。退出应用界面会停止推流。
+
+## 眼镜实时问答
+
+直播期间双指轻触触控板开始录音，再双指轻触提交。首次授予录音权限后重新触发问答。眼镜通过自家后端接收回复并从镜腿扬声器播放。打包配置可用 `https_realtime_base` 指定 HTTPS 服务根地址，默认为 JPEG 接收地址同域名下的 `/api/v1/rokid`。
+
+服务器部署与模型配置见 [实时后端](../realtime_forglass/README.md)。双指轻触和播音路由待真机确认。
